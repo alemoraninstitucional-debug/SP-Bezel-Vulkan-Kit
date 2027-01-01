@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Proxima version
+## 1.1.5 (2027-01-01)
 
 - Al actualizar el driver Vulkan, rechaza los que no llevan identificador de compilacion. PixelTether lo usa para saber
   si dos consolas enlazadas en N64 tienen el mismo driver.

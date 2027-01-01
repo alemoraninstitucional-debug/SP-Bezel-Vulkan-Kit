@@ -105,7 +105,7 @@ On Debian 13:
 
 ## Status
 
-Version 1.1.4 has been tested in simulation, including the official muOS 2612 image for the RG34XX-SP, but not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
+Version 1.1.5 has been tested in simulation, including the official muOS 2612 image for the RG34XX-SP, but not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
 
 ## Credits
 
@@ -178,7 +178,7 @@ Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesi
 
 Se instala con `Emuladores Vulkan` → `Instalar emuladores`, marcando los que quieras. Los cuatro necesitan unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Desinstalar` muestra casillas con lo instalado, deshace los cambios de cada emulador que marques y conserva tus partidas. El driver tiene su propia casilla si lo instaló SP Kit; al marcarla se marcan todos los emuladores, porque lo necesitan. God of War también lo usa, y los cores Vulkan de PixelTether si no tienen el suyo.
 
-No incluye juegos ni BIOS. La 1.1.4 está probada en simulación, también sobre la imagen oficial de muOS 2612 para la RG34XX-SP, pero no en una consola real.
+No incluye juegos ni BIOS. La 1.1.5 está probada en simulación, también sobre la imagen oficial de muOS 2612 para la RG34XX-SP, pero no en una consola real.
 
 ### Créditos
 

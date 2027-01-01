@@ -179,7 +179,7 @@ def test_mux_launch_script_lf_and_contents():
 def test_package_zip_structure_permissions_and_install(tmp_path: Path):
     build_dir = REPO_ROOT / "build"
     has_overlays = (build_dir / "overlays" / "SPKit").is_dir()
-    out_zip = tmp_path / "SP-Kit-1.1.4.muxapp"
+    out_zip = tmp_path / "SP-Kit-1.1.5.muxapp"
 
     built = build_package(
         repo_root=REPO_ROOT,

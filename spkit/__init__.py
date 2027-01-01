@@ -1,6 +1,6 @@
 """muOS SP Kit core package."""
 
-VERSION = "1.1.4"  # the package and its updater read it here
+VERSION = "1.1.5"  # the package and its updater read it here
 
 from spkit.profiles import PROFILES, Profile, profile_for, viewport, write_tsv
 
