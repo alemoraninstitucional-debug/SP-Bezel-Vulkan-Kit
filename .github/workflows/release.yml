@@ -1,5 +1,5 @@
 # Publishes the newest SP-Kit-X.Y.Z.muxapp of this branch as a release, which is what the app's updater looks for.
-# Needs the tag vX.Y.Z and notas/X.Y.Z.md. A version that already has a release is left alone.
+# Needs the tag vX.Y.Z and notas/X.Y.Z.md. If it already has a release, only its notes are updated.
 name: release
 on:
   push:
@@ -17,5 +17,7 @@ jobs:
           set -eu
           file=$(ls SP-Kit-*.muxapp | sort -V | tail -n 1)
           version=${file#SP-Kit-}; version=${version%.muxapp}
-          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version already published"; exit 0; fi
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release edit "v$version" --notes-file "notas/$version.md"; exit 0
+          fi
           gh release create "v$version" "$file" --verify-tag --latest --title "SP Kit $version" --notes-file "notas/$version.md"
