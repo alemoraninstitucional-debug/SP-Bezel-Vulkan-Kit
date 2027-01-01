@@ -1,0 +1,11 @@
+build/*
+# Los marcos ya dibujados: volver a generarlos en otro PC cambia algunos pixeles
+!build/overlays/
+dist/
+__pycache__/
+.pytest_cache/
+.agy/
+# Se descargan solos al construir (vulkan/build.py)
+vulkan/externos/Mupen64Plus-pirry-*.zip
+vulkan/externos/malisx2-*-aarch64.tar.gz
+vulkan/externos/ppsspp-xmb-*.zip

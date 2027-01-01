@@ -1,0 +1,287 @@
+diff --git a/Common/Input/InputState.cpp b/Common/Input/InputState.cpp
+index 144eaa0..c5a9bef 100644
+--- a/Common/Input/InputState.cpp
++++ b/Common/Input/InputState.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include <vector>
+ #include <cstdio>
+ 
+diff --git a/Core/Config.cpp b/Core/Config.cpp
+index 39bb5fd..e096fd2 100644
+--- a/Core/Config.cpp
++++ b/Core/Config.cpp
+@@ -937,7 +937,7 @@ static int DefaultAnalogAltSpeedPercent() {
+ static constexpr const char *externalDisplayNames[] = { "Show the game", "Mirror / Off" };
+ static constexpr const char *gpuBackendNames[] = { "OpenGL", "Direct3D 9", "Direct3D 11", "Vulkan", "Metal" };
+ static constexpr const char *internalResolutionNames[] = { "Auto (1:1)", "1x PSP", "2x PSP", "3x PSP", "4x PSP", "5x PSP", "6x PSP", "7x PSP", "8x PSP", "9x PSP", "10x PSP" };
+-static constexpr const char *msaaLevelNames[] = { "Off", "2x", "4x", "8x", "16x" };
++static constexpr const char *msaaLevelNames[] = { "Off", "2x", "4x", "8x", "16x", "FXAA", "FSR1", "FXAA + FSR1" };  // From AA_FXAA on, see PostShader.h.
+ static constexpr const char *androidHwScaleNames[] = { "Native device resolution", "Same as Rendering resolution", "1x PSP", "2x PSP", "3x PSP", "4x PSP", "5x PSP" };
+ static constexpr const char *frameSkipNames[] = { "Off", "1", "2", "3", "4" };
+ static constexpr const char *skipGPUReadbackModeNames[] = { "No", "Skip", "Copy to texture" };
+@@ -1031,7 +1031,7 @@ static constexpr ConfigSetting graphicsSettings[] = {
+ 	ConfigSetting("AnisotropyLevel", SETTING(g_Config, iAnisotropyLevel), 4, CfgFlag::PER_GAME)
+ 		.Label(I18NCat::GRAPHICS, "Anisotropic Filtering").Choices(anisotropyLevelNames).OnChanged(&OnGPUConfigChanged),
+ 	ConfigSetting("MultiSampleLevel", SETTING(g_Config, iMultiSampleLevel), 0, CfgFlag::PER_GAME)  // Number of samples is 1 << iMultiSampleLevel
+-		.Label(I18NCat::GRAPHICS, "Antialiasing (MSAA)").Choices(msaaLevelNames).OnChanged(&OnRenderResizingChanged),
++		.Label(I18NCat::GRAPHICS, "Antialiasing").Choices(msaaLevelNames).OnChanged(&OnRenderResizingChanged),
+ 
+ 	ConfigSetting("VertexDecJit", SETTING(g_Config, bVertexDecoderJit), &DefaultCodeGen, CfgFlag::DONT_SAVE | CfgFlag::REPORT),
+ 
+diff --git a/GPU/Common/PostShader.cpp b/GPU/Common/PostShader.cpp
+index bba2753..6686932 100644
+--- a/GPU/Common/PostShader.cpp
++++ b/GPU/Common/PostShader.cpp
+@@ -30,6 +30,7 @@
+ #include "Common/GPU/thin3d.h"
+ #include "Common/StringUtils.h"
+ 
++#include "Core/Config.h"
+ #include "Core/System.h"
+ #include "Core/Util/PathUtil.h"
+ #include "GPU/Common/PostShader.h"
+@@ -307,6 +308,26 @@ void ReloadAllPostShaderInfo(Draw::DrawContext *draw) {
+ 	LoadPostShaderInfo(draw, directories);
+ }
+ 
++std::vector<std::string> GetActivePostShaderNames() {
++	const int aa = g_Config.iMultiSampleLevel;
++	std::vector<std::string> names;
++	if (aa == AA_FXAA || aa == AA_FXAA_FSR1) {
++		names.push_back("FXAA");
++	}
++	if (aa == AA_FSR1 || aa == AA_FXAA_FSR1) {
++		names.push_back("FSR-EASU");
++		names.push_back("FSR-RCAS");
++	}
++	const size_t own = names.size();
++	for (const std::string &name : g_Config.vPostShaderNames) {
++		// Don't run the same filter twice.
++		if (std::find(names.begin(), names.begin() + own, name) == names.begin() + own) {
++			names.push_back(name);
++		}
++	}
++	return names;
++}
++
+ void RemoveUnknownPostShaders(std::vector<std::string> *names) {
+ 	for (auto iter = names->begin(); iter != names->end(); ) {
+ 		if (GetPostShaderInfo(*iter) == nullptr) {
+diff --git a/GPU/Common/PostShader.h b/GPU/Common/PostShader.h
+index 77fdbb9..621532f 100644
+--- a/GPU/Common/PostShader.h
++++ b/GPU/Common/PostShader.h
+@@ -123,6 +123,12 @@ const TextureShaderInfo *GetTextureShaderInfo(std::string_view name);
+ const std::vector<TextureShaderInfo> &GetAllTextureShaderInfo();
+ void RemoveUnknownPostShaders(std::vector<std::string> *names);
+ 
++// Values of iMultiSampleLevel after the MSAA levels. No device has these in multiSampleLevelsMask, so MSAA stays off.
++enum { AA_FXAA = 5, AA_FSR1 = 6, AA_FXAA_FSR1 = 7 };
++
++// The user's list of effects, preceded by the ones the antialiasing setting asks for.
++std::vector<std::string> GetActivePostShaderNames();
++
+ // Call this any time you alter the postshader list. It makes sure
+ // that "usePrevFrame" shaders are at the end, and that there's only one.
+ // It'll also enforce any similar future rules.
+diff --git a/GPU/Common/PresentationCommon.cpp b/GPU/Common/PresentationCommon.cpp
+index 8ca8420..6063311 100644
+--- a/GPU/Common/PresentationCommon.cpp
++++ b/GPU/Common/PresentationCommon.cpp
+@@ -330,7 +330,8 @@ bool PresentationCommon::UpdatePostShader(const DisplayLayoutConfig &config) {
+ 
+ 	const bool useStereo = gstate_c.Use(GPU_USE_SIMPLE_STEREO_PERSPECTIVE);
+ 	// Before looking up any of them. Nothing else may have loaded the list yet (starting a game directly, say).
+-	if (useStereo || !g_Config.vPostShaderNames.empty()) {
++	const std::vector<std::string> activeShaders = GetActivePostShaderNames();
++	if (useStereo || !activeShaders.empty()) {
+ 		ReloadAllPostShaderInfo(draw_);
+ 	}
+ 
+@@ -347,8 +348,8 @@ bool PresentationCommon::UpdatePostShader(const DisplayLayoutConfig &config) {
+ 	}
+ 
+ 	std::vector<const ShaderInfo *> shaderInfo;
+-	if (!g_Config.vPostShaderNames.empty()) {
+-		shaderInfo = GetFullPostShadersChain(g_Config.vPostShaderNames);
++	if (!activeShaders.empty()) {
++		shaderInfo = GetFullPostShadersChain(activeShaders);
+ 	}
+ 
+ 	DestroyPostShader();
+@@ -1297,11 +1298,11 @@ void PresentationCommon::CopyToOutput(const DisplayLayoutConfig &config) {
+ void PresentationCommon::CalculateRenderResolution(const DisplayLayoutConfig &config, int *width, int *height, int *scaleFactor, bool *upscaling, bool *ssaa) const {
+ 	// Check if postprocessing shader is doing upscaling as it requires native resolution
+ 	std::vector<const ShaderInfo *> shaderInfo;
+-	if (!g_Config.vPostShaderNames.empty()) {
++	if (!GetActivePostShaderNames().empty()) {
+ 		ReloadAllPostShaderInfo(draw_);
+ 		RemoveUnknownPostShaders(&g_Config.vPostShaderNames);
+ 		FixPostShaderOrder(&g_Config.vPostShaderNames);
+-		shaderInfo = GetFullPostShadersChain(g_Config.vPostShaderNames);
++		shaderInfo = GetFullPostShadersChain(GetActivePostShaderNames());
+ 	}
+ 
+ 	bool firstIsUpscalingFilter = shaderInfo.empty() ? false : shaderInfo.front()->isUpscalingFilter;
+diff --git a/SDL/SDLMain.cpp b/SDL/SDLMain.cpp
+index 4d158ca..66813a0 100644
+--- a/SDL/SDLMain.cpp
++++ b/SDL/SDLMain.cpp
+@@ -37,6 +37,7 @@ SDLJoystick *joystick = NULL;
+ #include "Common/System/NativeApp.h"
+ #include "Common/GPU/thin3d.h"
+ #include "Common/Audio/AudioBackend.h"
++#include "Common/AnbernicVolume.h"
+ #include "Core/CmdLine.h"
+ #include "Core/EmuThread.h"
+ #include "ext/glslang/glslang/Public/ShaderLang.h"
+@@ -551,6 +552,7 @@ static void sdl_mixaudio_callback(void *userdata, SDL_AudioStream *stream, int a
+ 
+ 	std::vector<int16_t> mixBuf(frames * 2);
+ 	NativeMix(mixBuf.data(), frames, g_sampleRate, userdata);
++	AnbernicAplicarVolume(mixBuf.data(), (int)mixBuf.size());
+ 	SDL_PutAudioStreamData(stream, mixBuf.data(), (int)(mixBuf.size() * sizeof(int16_t)));
+ }
+ 
+diff --git a/SDL/SDLUtil.cpp b/SDL/SDLUtil.cpp
+index d363f07..8e449b8 100644
+--- a/SDL/SDLUtil.cpp
++++ b/SDL/SDLUtil.cpp
+@@ -59,6 +59,13 @@ bool DetermineVulkanWindowSystem(SDL_Window *window, WindowDesc *desc, std::stri
+ 	}
+ #endif
+ #endif  // VK_USE_PLATFORM_METAL_EXT
++#if defined(VK_USE_PLATFORM_DISPLAY_KHR)
++	// Anbernic H700 (Mali-G31 fbdev, sem X11/Wayland): tela cheia direta pelo VK_KHR_display.
++	desc->winsys = WINDOWSYSTEM_DISPLAY;
++	desc->data1 = nullptr;
++	desc->data2 = nullptr;
++	return true;
++#endif
+ 	if (errorMessage) {
+ 		*errorMessage = "Unable to determine Vulkan window system from SDL3 window properties";
+ 	}
+diff --git a/UI/EmuScreen.cpp b/UI/EmuScreen.cpp
+index 390cd43..8b78b69 100644
+--- a/UI/EmuScreen.cpp
++++ b/UI/EmuScreen.cpp
+@@ -176,11 +176,45 @@ void EmuScreen::SetPSPAnalog(int iInternalScreenRotation, int stick, float x, fl
+ 	__CtrlSetAnalogXY(stick, x, y);
+ }
+ 
++// Anbernic H700: com XMB_JOGO_ARQUIVO definido, um disco aberto pelo XMB nao roda aqui. O caminho dele
++// vai para esse arquivo e o programa sai, para o lancador abrir o jogo no outro motor. Os argumentos do
++// XMB vao para XMB_VOLTA_ARQUIVO, lido na volta para o XMB reaparecer no mesmo jogo.
++static bool EntregarJogoAoLancador(const BootRequest &request) {
++	const char *arquivo = getenv("XMB_JOGO_ARQUIVO");
++	if (!arquivo || !request.launchedFromVSH || File::IsDirectory(request.fileToStart)) {
++		return false;
++	}
++	const std::string ext = request.fileToStart.GetFileExtension();
++	if (ext != ".iso" && ext != ".cso" && ext != ".zso" && ext != ".chd") {
++		return false;
++	}
++	if (const char *volta = getenv("XMB_VOLTA_ARQUIVO")) {
++		std::vector<u8> args = request.launchedFromVSH->vshmainArgs;
++		// Mesmo cabecalho de VshmainReturnArgs, em sceKernelModule.cpp.
++		if (args.size() >= 8) {
++			const u32 header[2] = { (u32)args.size(), 0x20 };
++			memcpy(args.data(), header, sizeof(header));
++			File::WriteDataToFile(false, args.data(), args.size(), Path(volta));
++		}
++	}
++	const std::string caminho = request.fileToStart.ToString();
++	return File::WriteDataToFile(false, caminho.data(), caminho.size(), Path(arquivo));
++}
++
+ EmuScreen::EmuScreen(const Path &filename, const Path &mountIso, std::optional<bool> umdAutoboot)
+ 	: gamePath_(filename), mountIso_(mountIso), umdAutoboot_(umdAutoboot), imposeHome_(std::make_unique<ImposeHomeScreen>()) {
+ 	saveStateSlot_ = SaveState::GetCurrentSlot();
+ 	g_controlMapper.AddListener(this);
+ 
++	const char *volta = getenv("XMB_VOLTA_ARQUIVO");
++	if (volta && filename.GetFilename() == "vshmain.prx" && File::Exists(Path(volta))) {
++		std::string args;
++		if (File::ReadBinaryFileToString(Path(volta), &args)) {
++			vshmainArgs_.assign(args.begin(), args.end());
++		}
++		File::Delete(Path(volta));
++	}
++
+ 	_dbg_assert_(coreState == CORE_POWERDOWN);
+ 
+ 	OnDevMenu.Handle(this, &EmuScreen::OnDevTools);
+@@ -1610,6 +1644,10 @@ void EmuScreen::update() {
+ 	// The emulated system asking for a reboot: the XMB starting a game, or a game going back to it.
+ 	BootRequest request;
+ 	if (coreState == CORE_POWERDOWN && PSP_GetBootState() == BootState::Complete && !bootPending_ && PSP_TakeBootRequest(&request)) {
++		if (EntregarJogoAoLancador(request)) {
++			System_ExitApp();
++			return;
++		}
+ 		Achievements::UnloadGame();
+ 		PSP_Shutdown(true);
+ 		screenManager()->cancelScreensAbove(this);
+diff --git a/UI/NativeApp.cpp b/UI/NativeApp.cpp
+index 281ae09..df2f0d6 100644
+--- a/UI/NativeApp.cpp
++++ b/UI/NativeApp.cpp
+@@ -157,6 +157,7 @@
+ #include "UI/StorageTestScreen.h"
+ #include "UI/Store.h"
+ #include "UI/OnScreenDisplay.h"
++#include "Common/AnbernicVolume.h"
+ #include "UI/SettingsPage.h"
+ #include "UI/RemoteISOScreen.h"
+ #include "UI/Theme.h"
+@@ -1351,7 +1352,24 @@ void NativeShutdownGraphics(GraphicsContext *graphicsContext) {
+ 
+ static void SendMouseDeltaAxis();
+ 
++// Barrinha de volume quando os botoes fisicos sao apertados.
++static void MostrarVolume() {
++	static int anterior = AnbernicVolume();
++	const int v = AnbernicVolume();
++	if (v < 0 || v == anterior) {
++		return;
++	}
++	anterior = v;
++	std::string texto = "Volume  ";
++	for (int i = 0; i < 20; i++) {
++		texto += i < v / 5 ? '|' : '.';
++	}
++	texto += "  " + std::to_string(v) + "%";
++	g_OSD.Show(OSDType::MESSAGE_INFO, texto, 1.5f, "volume");
++}
++
+ void NativeFrame(GraphicsContext *graphicsContext) {
++	MostrarVolume();
+ 	PROFILE_END_FRAME();
+ 
+ 	if (!(Core_IsActive() || Core_IsStepping()))
+diff --git a/UI/Settings/GraphicsPage.cpp b/UI/Settings/GraphicsPage.cpp
+index 5faa7e5..8cc44dc 100644
+--- a/UI/Settings/GraphicsPage.cpp
++++ b/UI/Settings/GraphicsPage.cpp
+@@ -286,16 +286,16 @@ void BuildGraphicsSettings(SettingsPage *page) {
+ 		});
+ 	}
+ 
+-	if (draw->GetDeviceCaps().multiSampleLevelsMask != 1) {
++	{
+ 		page->Setting(&g_Config.iMultiSampleLevel).EnabledFunc([] {
+ 			return !g_Config.bSoftwareRendering && !g_Config.bSkipBufferEffects;
+ 		}).Setup([draw](View *view) {
+ 			PopupMultiChoice *msaaChoice = static_cast<PopupMultiChoice *>(view);
+-			if (g_Config.iMultiSampleLevel > 1 && draw->GetDeviceCaps().isTilingGPU) {
++			if (g_Config.iMultiSampleLevel > 1 && g_Config.iMultiSampleLevel < AA_FXAA && draw->GetDeviceCaps().isTilingGPU) {
+ 				msaaChoice->SetIconRight(ImageID("I_WARNING"), 0.7f);
+ 			}
+-			// Hide unsupported levels.
+-			for (int i = 1; i < msaaChoice->NumChoices(); i++) {
++			// Hide unsupported MSAA levels. The filters after them always work.
++			for (int i = 1; i < AA_FXAA; i++) {
+ 				if ((draw->GetDeviceCaps().multiSampleLevelsMask & (1 << i)) == 0) {
+ 					msaaChoice->HideChoice(i);
+ 				} else if (i > 0 && draw->GetDeviceCaps().isTilingGPU) {
