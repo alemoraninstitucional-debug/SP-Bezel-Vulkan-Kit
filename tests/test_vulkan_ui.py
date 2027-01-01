@@ -18,6 +18,7 @@ from vkit.core import DC, DRIVER, N64, PS1, PSP, SYSTEMS  # noqa: E402
 class FakeKit:
     def __init__(self, parts=(), driver=""):
         self.have, self.drv, self.calls = list(parts), driver, []
+        self.newer = False
 
     def parts(self):
         return [p for p in SYSTEMS if p in self.have]
@@ -36,6 +37,12 @@ class FakeKit:
 
     def dc_fsr(self):
         return True
+
+    def new_driver(self):
+        return {"name": "malisx2 9", "rev": 2} if self.newer else {}
+
+    def drop_new_driver(self):
+        self.newer = False
 
     def install(self, progress, parts):
         self.calls.append(("install", parts))
@@ -208,3 +215,45 @@ VK_ENV malisx2-0.8.1 ""; echo "${VK_DRIVER_FILES:-system}|${VK_ICD_FILENAMES:-sy
     out = subprocess.run(["sh", "-c", script], capture_output=True, text=True, check=True, env={"PATH": "/usr/bin:/bin"})
     want = "%s/malisx2-0.8.1.json" % tmp_path if ours else "system"
     assert out.stdout.strip() == want + "|" + want
+
+
+def test_removing_the_driver_says_only_what_stops_working(app):
+    enter(app, "vk_remove", (), "kit")
+    app.checked.append(DRIVER)
+    cores = app.paths.core_dir
+    cores.mkdir(parents=True, exist_ok=True)
+    assert "PixelTether" not in app._list_notice()[0]
+    (cores / "psxgl_pixeltether_libretro.so").write_bytes(b"x")
+    assert "PixelTether" not in app._list_notice()[0]  # OpenGL: it needs no driver
+    (cores / "psxvk_pixeltether_libretro.so").write_bytes(b"x")
+    assert "PixelTether" in app._list_notice()[0]
+    (cores / "malisx2_pixeltether_driver.so").write_bytes(b"x")
+    assert "PixelTether" not in app._list_notice()[0]  # it brought its own
+    assert "God of War" in app._list_notice()[0]
+
+
+def test_the_entry_to_go_back_is_there_only_with_a_newer_driver(app):
+    kit = app.kit = FakeKit([PS1], "kit")
+    app.menu, app.mode, app.selected = "vulkan", "menu", 0
+    assert "vk_old_driver" not in [k for k, _ in app._items()]
+    kit.newer = True
+    app.render_menu()
+    app.selected = [k for k, _ in app._items()].index("vk_old_driver")
+    app.handle_action("a")
+    assert app.result_ok and not kit.newer
+    app.handle_action("a")
+    assert (app.mode, app.menu) == ("menu", "vulkan") and app.selected < len(app._items())
+
+
+@pytest.mark.parametrize("found,ok,text", [("", True, "última"), ("malisx2 9", True, "malisx2 9"), (None, False, "WiFi")])
+def test_update_looks_for_the_driver_when_the_app_is_the_newest(app, monkeypatch, found, ok, text):
+    def driver(*a):
+        if found is None:
+            raise ui.update.UpdateError("Revisa el WiFi")
+        return found
+
+    monkeypatch.setattr(ui.update, "update", lambda *a: "")
+    monkeypatch.setattr(ui.update, "driver", driver)
+    app.menu, app.selected = "main", [k for k, _ in ui.MAIN_ITEMS].index("update")
+    app.handle_action("a")
+    assert app.result_ok is ok and text in " ".join(app.result_lines) and not app.updated

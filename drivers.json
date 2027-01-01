@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "rev": 1,
+  "name": "malisx2 0.8.1",
+  "min_app": "1.1.4",
+  "files": [
+    {
+      "file": "lib/libvulkan_malisx2-0.8.1.so",
+      "version": "0.8.1",
+      "size": 16701976,
+      "sha256": "910481a961bbb50bfac5996ceeb0bfe95d930097383b23728f00f7709e13dd3e"
+    },
+    {
+      "file": "lib/libvulkan_malisx2-0.7.1.so",
+      "version": "0.7.1",
+      "size": 15723032,
+      "sha256": "04962e4a362307a3a233dffa0aa3b13ba91db5b590d34ecf9a8f65c84f8f470f"
+    },
+    {
+      "file": "lib32/libvulkan_malisx2-0.8.1.so",
+      "version": "0.8.1",
+      "size": 12325344,
+      "sha256": "5034b5f1fe479d8be295cd30fc2710dd15df72028033346eb30c5f07b0757905"
+    }
+  ]
+}

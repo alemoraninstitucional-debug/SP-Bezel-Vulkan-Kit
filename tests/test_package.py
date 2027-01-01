@@ -169,7 +169,7 @@ def test_mux_launch_script_lf_and_contents():
     assert b"\r" not in raw
     text = raw.decode("utf-8")
     assert text.startswith("#!/bin/sh\n")
-    assert "# HELP: Marcos y emuladores Vulkan. Usar despues de PixelTether\n" in text
+    assert "# HELP: Marcos y emuladores Vulkan\n" in text
     assert "# ICON: retroarch\n" in text
     assert ". /opt/muos/script/var/func.sh\n" in text
     assert "SETUP_APP python3\n" in text
@@ -179,7 +179,7 @@ def test_mux_launch_script_lf_and_contents():
 def test_package_zip_structure_permissions_and_install(tmp_path: Path):
     build_dir = REPO_ROOT / "build"
     has_overlays = (build_dir / "overlays" / "SPKit").is_dir()
-    out_zip = tmp_path / "SP-Kit-1.1.3.muxapp"
+    out_zip = tmp_path / "SP-Kit-1.1.4.muxapp"
 
     built = build_package(
         repo_root=REPO_ROOT,

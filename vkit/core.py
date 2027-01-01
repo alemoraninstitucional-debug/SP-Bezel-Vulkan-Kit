@@ -64,10 +64,22 @@ NAMES = {N64: "N64 Mupen64Plus", PSP: "PSP PPSSPP", PS1: "PS1 SwanStation", DC: 
 # What else a file can belong to. BASE: needed by any of the emulators. DOCS: licences
 BASE, DRIVER, DOCS = "base", "driver", "docs"
 KIT = MUOS + "/share/emulator/vulkan/"
+# The driver can be newer than this package: spkit/update.py brings it alone, as drivers.json in the repository says.
+# The launchers, the cores, PixelTether and ports look for these files by name, so the name never changes: it is the
+# place, and the version inside is the one written in DRIVER_FILE.
+DRIVER_REV = 1  # the drivers in this package; the same number as in drivers.json when it was made
+DRIVER_NAME = "malisx2 0.8.1"
+DRIVER_FILE = KIT + "driver.json"
+DRIVER_LIBS = {
+    "lib/libvulkan_malisx2-0.8.1.so": "0.8.1",
+    "lib/libvulkan_malisx2-0.7.1.so": "0.7.1",  # PSP
+    "lib32/libvulkan_malisx2-0.8.1.so": "0.8.1",
+}
 # The first that matches; anything else is BASE
 GROUPS = (
     (KIT + "licenses/", DOCS),
     (KIT + "lib/libvulkan", DRIVER), (KIT + "lib/libgbm", DRIVER), (KIT + "lib32/", DRIVER), (KIT + "malisx2", DRIVER),
+    (DRIVER_FILE, DRIVER),
     (KIT + "flycast/layer/", BASE), (KIT + "flycast/lib/libvkpost", BASE),  # PSP uses them on the RG28XX
     (KIT + "flycast/", DC), (MUOS + "/script/launch/ext-flycast-vulkan", DC),
     (PSP_HOME + "/", PSP), (MUOS + "/script/launch/ext-ppsspp-vulkan", PSP),
@@ -182,6 +194,53 @@ class Kit:
             return "kit"
         return "muos" if self.system_driver() else ""
 
+    def new_driver(self):
+        """What DRIVER_FILE says, if the driver on the card is newer than the one in this package"""
+        data = self.manifest(DRIVER_FILE)
+        try:
+            files = {KIT + n: (str(f["sha256"]), int(f["size"])) for n, f in data["files"].items() if n in DRIVER_LIBS}
+            return dict(data, lib=files) if int(data["rev"]) > DRIVER_REV and files else {}
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return {}
+
+    def put_driver(self, info, libs):
+        """A newer driver, downloaded and checked. libs: {name: its data}"""
+        if self.driver() != "kit" or not libs or set(libs) - set(DRIVER_LIBS):
+            raise RuntimeError("Ese driver no es para esta instalacion")
+        was = self.new_driver().get("files") or self.packed_driver()["files"]
+        for n, data in libs.items():
+            self.write(KIT + n, data, 0o755)
+        # last: after a power cut the sizes do not match, and repairing puts back the ones of this package
+        self.save_json(DRIVER_FILE, {"rev": info["rev"], "name": info["name"], "files": dict(was, **{
+            n: {"version": info["files"][n]["version"], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+            for n, data in libs.items()})})
+        os.sync()
+
+    def packed_driver(self):
+        files = {rel[len(KIT):]: (sha, size) for rel, sha, size, _ in self.files()}
+        return {"rev": DRIVER_REV, "name": DRIVER_NAME, "files": {
+            n: {"version": v, "sha256": files[n][0], "size": files[n][1]} for n, v in DRIVER_LIBS.items() if n in files}}
+
+    def drop_new_driver(self):
+        """Back to the driver of this package. The newer one is not offered again"""
+        new = self.new_driver()
+        pack = zipfile.ZipFile(os.path.join(self.payload, "root.zip"))
+        libs = []
+        for rel, sha, _, mode in self.files():
+            if rel in new.get("lib", {}):
+                try:
+                    data = pack.read(rel)
+                except (KeyError, zipfile.BadZipFile, zlib.error):
+                    data = b""
+                if hashlib.sha256(data).hexdigest() != sha:
+                    raise RuntimeError("El instalador esta danado: %s" % os.path.basename(rel))
+                libs.append((rel, data, mode))
+        for rel, data, mode in libs:
+            self.write(rel, data, mode)
+        if new:
+            self.save_json(DRIVER_FILE, dict(self.packed_driver(), skip=new["rev"]))
+        os.sync()
+
     def wanted(self, parts):
         """Files of these emulators and of what they need"""
         groups = set(parts) | {DOCS}
@@ -226,7 +285,8 @@ class Kit:
         parts = self.parts()
         if not parts and not self.manifest(STATE):
             return "no"
-        checks = [os.path.isfile(self.p(rel)) and (self.keep(rel) or os.path.getsize(self.p(rel)) == n)
+        new = self.new_driver().get("lib", {})
+        checks = [os.path.isfile(self.p(rel)) and (self.keep(rel) or os.path.getsize(self.p(rel)) == new.get(rel, (0, n))[1])
                   for rel, _, n, _ in self.wanted(parts) if not rel.startswith(SHIPPED)]
         for rel, group, key, entry in ENTRIES:
             if rel not in parts:
@@ -369,16 +429,24 @@ class Kit:
         state = {"version": VERSION, "muos": self.version(), "busy": "install", "parts": parts,
                  "new": sorted(new), "before": old.get("before", {}), "files": known}
         self.save_json(STATE, state)
+        kept = self.new_driver().get("lib", {})
+        if not all(self.same(rel, *x) for rel, x in kept.items()):
+            kept = {}  # damaged: all of them from this package
         for i, (rel, _, _, mode) in enumerate(files):
             if i % 40 == 0:
                 progress("Copiando %d de %d" % (i + 1, len(files)))
             self.remove_half(rel)
-            if self.keep(rel) and os.path.isfile(self.p(rel)):
+            if rel in kept or (self.keep(rel) and os.path.isfile(self.p(rel))):
                 continue
             if self.same(rel, files[i][1], files[i][2]):
                 os.chmod(self.p(rel), mode)
                 continue
             self.write(rel, pack.read(rel), mode)
+        if not kept and any(self.group(x[0]) == DRIVER for x in files):
+            data, skip = self.packed_driver(), self.manifest(DRIVER_FILE).get("skip")
+            if isinstance(skip, int) and skip > DRIVER_REV:
+                data["skip"] = skip
+            self.save_json(DRIVER_FILE, data)
         if PSP in parts:
             progress("Ajustando la PSP")
             self.psp_settings()

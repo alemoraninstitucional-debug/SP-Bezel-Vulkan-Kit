@@ -75,7 +75,8 @@ PPSSPP_FRAME_INI = (
 LR_GENERAL_UNEXPECTED_MSG = (
     "lr-general.sh no es el esperado: no se ha modificado nada"
 )
-PIXELTETHER_MISSING_NOTE = "Instala primero los cores en PixelTether"
+PIXELTETHER_VULKAN = ("n64vk_pixeltether", "psxvk_pixeltether")
+PIXELTETHER_DRIVER = "malisx2_pixeltether_driver.so"  # next to its cores, from 0.10.25
 PPSSPP_DISPLAY_KEYS = (
     "DisplayOffsetX",
     "DisplayOffsetY",
@@ -595,6 +596,29 @@ def pixeltether_cores(paths: Paths) -> List[str]:
             if not stem.endswith("_pixeltether_stock"):
                 found.add(stem)
     return sorted(found)
+
+
+def cores_without_bezel(paths: Paths) -> List[str]:
+    """PixelTether cores that came after the last "Instalar marcos".
+
+    RetroArch gives them their bezel anyway; Pickles needs its settings file.
+    """
+    pickles = _load_old_manifest(paths).get("pickles")
+    if not isinstance(pickles, dict) or not isinstance(pickles.get("placed"), list):
+        return []
+    done = set(_placed_paths(pickles))
+    return [
+        c for c in pixeltether_cores(paths)
+        if _rel(paths, paths.pickles_core_dir / (c + ".ini")) not in done
+    ]
+
+
+def pixeltether_needs_kit_driver(paths: Paths) -> bool:
+    """Vulkan cores of PixelTether are here, without the driver it can bring."""
+    cores = pixeltether_cores(paths)
+    return any(c in cores for c in PIXELTETHER_VULKAN) and not (
+        paths.core_dir / PIXELTETHER_DRIVER
+    ).is_file()
 
 
 def _restore_script(target: Path, backup: Path) -> None:
@@ -1273,8 +1297,6 @@ def _install_pickles(
                         created, created_dirs, backed_up, known, hashes, placed)
 
     pt_cores = pixeltether_cores(paths)
-    if not pt_cores:
-        notes.append(PIXELTETHER_MISSING_NOTE)
 
     core_names: List[str] = []
     for entry in raw_entries.values():

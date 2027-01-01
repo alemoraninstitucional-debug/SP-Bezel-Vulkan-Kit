@@ -20,12 +20,12 @@ from spkit.patch import (
     BLOCK_END,
     BLOCK_START,
     LR_GENERAL_UNEXPECTED_MSG,
-    PIXELTETHER_MISSING_NOTE,
     PPSSPP_FRAME_ID,
     PPSSPP_SECTION,
     Paths,
     _ini_section_values,
     install,
+    cores_without_bezel,
     pixeltether_cores,
     restore,
     stage_overlay_supported,
@@ -35,8 +35,7 @@ from spkit.profiles import profile_for, write_tsv
 from spkit.ui import (
     COL_TEXT_DIM,
     COL_WARN,
-    PIXELTETHER_MISSING_WARNING,
-    PIXELTETHER_READY_HINT,
+    NEW_CORES_WARNING,
     STAGE_OVERLAY_WARNING,
     UIApp,
     resolve_roms_root,
@@ -401,7 +400,6 @@ def test_full_order_install_reinstall_restore_and_immutables(tmp_path: Path):
     res1 = install(paths, payload)
     assert res1.ok is True
     assert status(paths) == "installed"
-    assert PIXELTETHER_MISSING_NOTE not in res1.message
     assert _snapshot_protected(paths.root) == protected_before
 
     lr_text1 = paths.lr_general.read_text(encoding="utf-8")
@@ -449,10 +447,11 @@ def test_install_without_pixeltether_then_cores_appear_and_reinstall(tmp_path: P
 
     assert pixeltether_cores(paths) == []
 
-    # First install without PixelTether cores: note present, ok=True
+    # First install without PixelTether cores: nothing to say about them
     res1 = install(paths, payload)
     assert res1.ok is True
-    assert PIXELTETHER_MISSING_NOTE in res1.message
+    assert "PixelTether" not in res1.message
+    assert cores_without_bezel(paths) == []
     assert not (paths.pickles_core_dir / "gpsp_pixeltether.ini").exists()
     assert not (paths.pickles_core_dir / "gambatte_pixeltether.ini").exists()
 
@@ -470,6 +469,9 @@ def test_install_without_pixeltether_then_cores_appear_and_reinstall(tmp_path: P
     (paths.core_dir / "gpsp_pixeltether_stock.so").write_bytes(b"ELF-gpsp-stock")
     assert pixeltether_cores(paths) == ["gambatte_pixeltether", "gpsp_pixeltether"]
 
+    assert cores_without_bezel(paths) == ["gambatte_pixeltether", "gpsp_pixeltether"]
+    assert status(paths) == "installed"
+
     # Also test a pre-existing user key in gpsp_pixeltether.ini before second install
     gpsp_ini = paths.pickles_core_dir / "gpsp_pixeltether.ini"
     gpsp_orig = b"[settings]\nuser_pt_key=42\n"
@@ -478,7 +480,7 @@ def test_install_without_pixeltether_then_cores_appear_and_reinstall(tmp_path: P
     # Reinstall adds the missing Pickles inis without duplicating keys/blocks
     res2 = install(paths, payload)
     assert res2.ok is True
-    assert PIXELTETHER_MISSING_NOTE not in res2.message
+    assert cores_without_bezel(paths) == []
     assert paths.lr_general.read_text(encoding="utf-8").count(BLOCK_START) == 1
     assert paths.lr_general_backup.read_bytes() == lr_orig
 
@@ -933,62 +935,40 @@ def test_ui_pixeltether_notices_layout_and_install_without_cores(tmp_path: Path)
             self.wrapped_calls.append((y, end_y - line_gap, text, color, scale, line_gap))
             return end_y
 
-    scr = RecordingScreen()
-    stage_file = tmp_path / "missing_stage_overlay"
-    assert stage_overlay_disabled(str(stage_file)) is False
+    def texts(paths, menu, stage="missing"):
+        scr = RecordingScreen()
+        app = UIApp(screen=scr, paths=paths, app_dir=app_dir, stage_overlay_file=str(tmp_path / stage))
+        app.menu = menu
+        app.render_menu()
+        assert all(c[1] < 150 for c in scr.wrapped_calls), scr.wrapped_calls  # above the entries
+        return app, {c[2]: c[3] for c in scr.wrapped_calls}
 
-    app = UIApp(
-        screen=scr,
-        paths=paths_empty,
-        app_dir=app_dir,
-        stage_overlay_file=str(stage_file),
-    )
-    app.menu = "bezels"
-    app.render_menu()
-    pt_calls = [c for c in scr.wrapped_calls if c[2] == PIXELTETHER_MISSING_WARNING]
-    assert len(pt_calls) == 1
-    assert pt_calls[0][3] == COL_WARN
-    assert all(c[1] < 150 for c in scr.wrapped_calls)
+    (tmp_path / "stage_off").write_text("0\n", encoding="utf-8")
+    paths_pt, _ = make_fake_2612_root(tmp_path / "ui_pt", with_pixeltether=True)
+    # 1. Nothing about PixelTether before installing, with its cores or without them
+    for paths in (paths_empty, paths_pt):
+        for menu in ("main", "bezels"):
+            _app, seen = texts(paths, menu)
+            assert not [t for t in seen if "PixelTether" in t or t == NEW_CORES_WARNING]
 
-    # Install still works without PixelTether cores
+    # 2. Install works without its cores, and there is nothing to warn about
+    app, _seen = texts(paths_empty, "bezels")
     app.selected = 0
     app.handle_action("a")
-    assert app.mode == "result"
-    assert app.result_ok is True
+    assert app.mode == "result" and app.result_ok is True
+    assert NEW_CORES_WARNING not in texts(paths_empty, "bezels")[1]
 
-    # 2. PixelTether cores present -> COL_TEXT_DIM hint
-    paths_pt, _ = make_fake_2612_root(tmp_path / "ui_pt", with_pixeltether=True)
-    scr2 = RecordingScreen()
-    app2 = UIApp(
-        screen=scr2,
-        paths=paths_pt,
-        app_dir=app_dir,
-        stage_overlay_file=str(stage_file),
-    )
-    app2.menu = "bezels"
-    app2.render_menu()
-    pt_ready = [c for c in scr2.wrapped_calls if c[2] == PIXELTETHER_READY_HINT]
-    assert len(pt_ready) == 1
-    assert pt_ready[0][3] == COL_TEXT_DIM
-    assert all(c[1] < 150 for c in scr2.wrapped_calls)
+    # 3. Cores that come later: said in both menus, also next to the Stage Overlay warning
+    (paths_empty.core_dir / "snes_pixeltether_libretro.so").write_bytes(b"ELF")
+    for menu in ("main", "bezels"):
+        seen = texts(paths_empty, menu, "stage_off")[1]
+        assert seen[NEW_CORES_WARNING] == COL_WARN and STAGE_OVERLAY_WARNING in seen
+    assert NEW_CORES_WARNING not in texts(paths_empty, "vulkan")[1]
 
-    # 3. Both PixelTether notice AND Stage Overlay warning fit above y=150 (no card overlap)
-    stage_disabled = tmp_path / "stage_overlay_0"
-    stage_disabled.write_text("0\n", encoding="utf-8")
-    for p_root, expected_text in (
-        (paths_empty, PIXELTETHER_MISSING_WARNING),
-        (paths_pt, PIXELTETHER_READY_HINT),
-    ):
-        scr3 = RecordingScreen()
-        app3 = UIApp(
-            screen=scr3,
-            paths=p_root,
-            app_dir=app_dir,
-            stage_overlay_file=str(stage_disabled),
-        )
-        app3.menu = "bezels"
-        app3.render_menu()
-        texts = [c[2] for c in scr3.wrapped_calls]
-        assert expected_text in texts
-        assert STAGE_OVERLAY_WARNING in texts
-        assert all(c[1] < 150 for c in scr3.wrapped_calls), scr3.wrapped_calls
+    # 4. Installing the bezels again is all it asks for
+    assert install(paths_empty, payload).ok
+    assert NEW_CORES_WARNING not in texts(paths_empty, "main")[1]
+    # with the patch broken, "Reparar marcos" is enough
+    (paths_empty.core_dir / "nes_pixeltether_libretro.so").write_bytes(b"ELF")
+    paths_empty.lr_general.write_bytes(paths_empty.lr_general_backup.read_bytes())
+    assert NEW_CORES_WARNING not in texts(paths_empty, "main")[1]

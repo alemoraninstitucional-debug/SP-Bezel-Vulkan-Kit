@@ -1,5 +1,5 @@
 #!/bin/sh
-# HELP: Marcos y emuladores Vulkan. Usar despues de PixelTether
+# HELP: Marcos y emuladores Vulkan
 # ICON: retroarch
 
 . /opt/muos/script/var/func.sh

@@ -31,7 +31,8 @@ from spkit.patch import (
     STATUS_NOT_INSTALLED,
     forget_cores,
     install,
-    pixeltether_cores,
+    cores_without_bezel,
+    pixeltether_needs_kit_driver,
     restore,
     screen_problem,
     status,
@@ -51,8 +52,7 @@ MANIFEST_DIRS: Tuple[str, ...] = (
 
 STAGE_OVERLAY_FILE = "/opt/muos/config/settings/advanced/stage_overlay"
 STAGE_OVERLAY_WARNING = "Stage Overlay desactivado en Ajustes avanzados"
-PIXELTETHER_MISSING_WARNING = "Instala primero los cores en PixelTether"
-PIXELTETHER_READY_HINT = "Usar despues de PixelTether: cores detectados"
+NEW_CORES_WARNING = "Hay cores nuevos: pulsa Instalar marcos"
 
 REPAIR_LABEL = "Reparar marcos"
 MENU_ITEMS: Tuple[Tuple[str, str], ...] = (
@@ -71,6 +71,7 @@ VULKAN_ITEMS: Tuple[Tuple[str, str], ...] = (
     ("vk_install", "Instalar emuladores"),
     ("vk_remove", "Desinstalar"),
     ("vk_fsr", "FSR1 en Dreamcast"),
+    ("vk_old_driver", "Volver al driver anterior"),
     ("back", "Volver"),
 )
 MENUS = {"main": MAIN_ITEMS, "bezels": MENU_ITEMS, "vulkan": VULKAN_ITEMS}
@@ -361,19 +362,34 @@ class UIApp:
             log_exception(self.log_path, "vulkan parts", exc)
             return []
 
+    def _new_driver(self) -> dict:
+        try:
+            return self.kit.new_driver()
+        except Exception as exc:
+            log_exception(self.log_path, "new_driver", exc)
+            return {}
+
+    def _items(self) -> Tuple[Tuple[str, str], ...]:
+        """The entries of this menu. Going back to the earlier driver is there only after changing it."""
+        items = MENUS[self.menu]
+        if self.menu == "vulkan" and not self._new_driver():
+            items = tuple(x for x in items if x[0] != "vk_old_driver")
+        return items
+
     def _open(self, menu: str) -> None:
         came_from = self.menu
         self.menu = menu
-        keys = [k for k, _label in MENUS[menu]]
+        keys = [k for k, _label in self._items()]
         self.selected = keys.index(came_from) if came_from in keys else 0
         self.render_menu()
 
-    def _safe_pixeltether_cores(self) -> List[str]:
+    def _new_cores(self, patch_state: str) -> bool:
+        """Only when all is well: otherwise "Reparar marcos" says it already."""
         try:
-            return pixeltether_cores(self.paths)
+            return patch_state == STATUS_INSTALLED and bool(cores_without_bezel(self.paths))
         except Exception as exc:
-            log_exception(self.log_path, "pixeltether_cores", exc)
-            return []
+            log_exception(self.log_path, "cores_without_bezel", exc)
+            return False
 
     def _draw_header(self, subtitle: Optional[str] = None) -> None:
         s = self.screen
@@ -401,7 +417,7 @@ class UIApp:
         card_x = 36
         card_w = s.width - 72
         # Five entries only fit if they are lower
-        card_h, gap = (56, 14) if len(MENUS[self.menu]) < 5 else (44, 10)
+        card_h, gap = (56, 14) if len(self._items()) < 5 else (44, 10)
         start_y = 150
         text_w = s.width - 48
 
@@ -412,6 +428,8 @@ class UIApp:
             names = [NAMES[p].split()[0] for p in self._safe_parts()]
             if names:
                 notices.append((", ".join(names), COL_TEXT_DIM))
+            if self._new_driver():
+                notices.append(("Driver actualizado: %s" % self._new_driver().get("name"), COL_TEXT_DIM))
             if not self.kit.tested_version():
                 notices.append(("Probado con muOS 2612, tienes %s" % self.kit.version(), COL_WARN))
         elif patch_state == STATUS_NOT_INSTALLED and screen_problem(self.paths):
@@ -423,11 +441,8 @@ class UIApp:
         )
         if self.menu == "main":
             notices.append(vulkan_label(self._safe_vulkan()))
-        if self.menu == "bezels":
-            if self._safe_pixeltether_cores():
-                notices.append((PIXELTETHER_READY_HINT, COL_TEXT_DIM))
-            else:
-                notices.append((PIXELTETHER_MISSING_WARNING, COL_WARN))
+        if self._new_cores(patch_state):
+            notices.append((NEW_CORES_WARNING, COL_WARN))
         if self.menu != "vulkan" and stage_overlay_disabled(self.stage_overlay_file):
             notices.append((STAGE_OVERLAY_WARNING, COL_WARN))
 
@@ -439,7 +454,7 @@ class UIApp:
                 24, cur_y, text_w, txt, col, scale=notice_scale, line_gap=4
             )
 
-        for idx, (key, label) in enumerate(MENUS[self.menu]):
+        for idx, (key, label) in enumerate(self._items()):
             if key == "vk_fsr":
                 label += ": si" if self.kit.dc_fsr() else ": no"
             cy = start_y + idx * (card_h + gap)
@@ -500,7 +515,9 @@ class UIApp:
     def _list_notice(self) -> Tuple[str, RGB]:
         if self.list_key == "vk_remove":
             if DRIVER in self.checked:
-                return "Sin el driver no abren God of War ni PixelTether Vulkan.", COL_WARN
+                if pixeltether_needs_kit_driver(self.paths):
+                    return "Sin el driver no abren God of War ni PixelTether Vulkan.", COL_WARN
+                return "Sin el driver no abre God of War.", COL_WARN
             return "Marca lo que quieres quitar. Tus partidas se quedan.", COL_TEXT_DIM
         return {
             "kit": "Driver Vulkan: ya instalado. Marca los emuladores.",
@@ -551,7 +568,7 @@ class UIApp:
 
     def _close_list(self) -> None:
         self.mode = "menu"
-        self.selected = [k for k, _label in MENUS["vulkan"]].index(self.list_key)
+        self.selected = [k for k, _label in self._items()].index(self.list_key)
 
     def render_busy(self, title: str, message: str) -> None:
         s = self.screen
@@ -628,7 +645,7 @@ class UIApp:
         self.render_result()
 
     def _execute_selected(self) -> None:
-        key, label = MENUS[self.menu][self.selected]
+        key, label = self._items()[self.selected]
         if key == "bezels" and self._safe_status() == STATUS_NOT_INSTALLED and screen_problem(self.paths):
             self._show_result(label, False, [screen_problem(self.paths), "Los emuladores Vulkan no los necesitan."])
             return
@@ -696,7 +713,7 @@ class UIApp:
             self._show_result(label, False, [str(exc) if isinstance(exc, update.UpdateError) else ERROR_FALLBACK_MSG])
             return
         if not new:
-            self._show_result(label, True, ["Ya tienes la última versión: %s." % VERSION])
+            self._execute_driver_update(label)
             return
         # The running code is still the old one: close before touching anything else
         self.updated = True
@@ -705,7 +722,32 @@ class UIApp:
             "Después elige Instalar marcos, y en Vulkan Instalar emuladores y Reparar, si los usas.",
         ])
 
+    def _execute_driver_update(self, label: str) -> None:
+        """The app is the newest: look for the Vulkan driver alone."""
+        have = "Ya tienes la última versión: %s." % VERSION
+        try:
+            new = update.driver(self.app_dir, self.kit, lambda text: self.render_busy("No apagues", text))
+        except Exception as exc:
+            log_exception(self.log_path, "driver update", exc)
+            self._show_result(label, False, [
+                have, "Driver Vulkan: " + (str(exc) if isinstance(exc, update.UpdateError) else ERROR_FALLBACK_MSG)])
+            return
+        self._show_result(label, True, [have] if not new else [
+            "Driver Vulkan nuevo: %s. No hay que instalar nada más." % new,
+            "Si algún juego va peor: Emuladores Vulkan, Volver al driver anterior.",
+        ])
+
     def _execute_vulkan(self, key: str, label: str) -> None:
+        if key == "vk_old_driver":
+            self.render_busy("No apagues", "Volviendo al driver anterior...")
+            try:
+                self.kit.drop_new_driver()
+                self.selected = 0
+                self._show_result(label, True, ["Vuelves a usar el driver que trae SP Kit %s." % VERSION])
+            except Exception as exc:
+                log_exception(self.log_path, key, exc)
+                self._show_result(label, False, [str(exc) or ERROR_FALLBACK_MSG])
+            return
         if key == "vk_fsr":
             if DC not in self._safe_parts():
                 self._show_result(label, False, ["Instala primero Dreamcast Flycast."])
@@ -789,10 +831,10 @@ class UIApp:
             return
 
         if action == "up":
-            self.selected = (self.selected - 1) % len(MENUS[self.menu])
+            self.selected = (self.selected - 1) % len(self._items())
             self.render_menu()
         elif action == "down":
-            self.selected = (self.selected + 1) % len(MENUS[self.menu])
+            self.selected = (self.selected + 1) % len(self._items())
             self.render_menu()
         elif action == "a":
             self._execute_selected()

@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 1.1.4 (2027-01-01)
+
+- Ya no pide instalar antes los cores de PixelTether: las dos apps son independientes.
+- Aviso "Hay cores nuevos: pulsa Instalar marcos" cuando PixelTether ha instalado cores despues de poner los marcos.
+- Al borrar el driver Vulkan, solo nombra a PixelTether si sus cores Vulkan estan instalados y no tienen su propio
+  driver (lo puede traer desde la 0.10.25).
+- El driver Vulkan se puede actualizar solo, sin bajar toda la app: "Actualizar SP Kit" lee `drivers.json` del
+  repositorio. Comprueba la descarga y que la consola puede abrir el driver antes de cambiarlo.
+- `driver.json`, en la consola, dice que driver esta instalado. "Volver al driver anterior" repone el de la app.
+- Los marcos, los emuladores y el driver no cambian: viniendo de la 1.1.3 no hay que volver a instalar nada.
+- Probado en simulacion; en consola real, no.
+
 ## 1.1.3 (2027-01-01)
 
 - "Instalar emuladores": lista con casillas para elegir N64, PSP, PS1 y Dreamcast. Antes se instalaban los cuatro.
