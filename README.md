@@ -106,6 +106,31 @@ On Debian 13:
 
 Version 1.1.1 has been tested in simulation, not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
 
+## Credits
+
+SP Kit stands on other people's work. Thank you to everyone below and to all their contributors. Listing them here doesn't mean they endorse this project.
+
+| Part | Project and people | Licence |
+|---|---|---|
+| System | [MustardOS (muOS)](https://muos.dev), by the [MustardOS team](https://github.com/MustardOS) and its [community](https://community.muos.dev) | See the project |
+| Vulkan driver | [malisx2](https://github.com/bmdhacks/malisx2), by [bmdhacks](https://github.com/bmdhacks) and [ARMSX2](https://github.com/ARMSX2/ARMSX2) | MIT |
+| Base of the driver | [Mesa](https://www.mesa3d.org) ([source](https://gitlab.freedesktop.org/mesa/mesa)) | MIT and others |
+| N64 core | [Mupen64Plus-pirry](https://github.com/pirrypirrypirry/Mupen64Plus-pirry-release), by [pirrypirrypirry](https://github.com/pirrypirrypirry) | GPL-2.0 |
+| Base of the N64 core | [mupen64plus-pow2](https://github.com/beebono/mupen64plus-pow2) by [beebono](https://github.com/beebono), [Mupen64Plus](https://github.com/mupen64plus), [GLideN64](https://github.com/gonetz/GLideN64) by [gonetz](https://github.com/gonetz), and the Vulkan layer of [parallel-n64](https://github.com/libretro/parallel-n64) | See each project |
+| PSP emulator | [PPSSPP](https://www.ppsspp.org) ([source](https://github.com/hrydgard/ppsspp)), by [Henrik Rydgård](https://github.com/hrydgard) and contributors, including code from [PSPSDK](https://github.com/pspdev/pspsdk) | GPL-2.0 or later |
+| PPSSPP on the H700 | [ppsspp-xmb-h700](https://github.com/jerson1000/ppsspp-xmb-h700), by [jerson1000](https://github.com/jerson1000): SDL3 patch, libraries and assets | GPL-2.0 or later |
+| PlayStation core | [SwanStation](https://github.com/libretro/swanstation), by [libretro](https://github.com/libretro), from [DuckStation](https://github.com/stenzek/duckstation) by [stenzek](https://github.com/stenzek). SP Kit uses the copy that comes with muOS | See each project |
+| Dreamcast emulator | [Flycast](https://github.com/flyinghead/flycast), by [flyinghead](https://github.com/flyinghead) and contributors | GPL-2.0 |
+| Flycast build | [3326_cores_builds](https://github.com/lcdyk0517/3326_cores_builds) by [lcdyk0517](https://github.com/lcdyk0517), [jokubasver](https://github.com/jokubasver), and [MustardOS-R36S-port](https://github.com/laurorual/MustardOS-R36S-port) by [laurorual](https://github.com/laurorual) | GPL-2.0 |
+| Audio in Flycast | [SoundTouch](https://www.surina.net/soundtouch/) by Olli Parviainen, in [stenzek's version](https://github.com/stenzek/soundtouch) | LGPL-2.1 |
+| Frontend and headers | [RetroArch](https://www.retroarch.com) ([source](https://github.com/libretro/RetroArch)) and the libretro API, by the [libretro team](https://github.com/libretro) | Headers: MIT |
+| Vulkan headers | [Khronos Group](https://github.com/KhronosGroup/Vulkan-Headers), Valve and LunarG | Apache-2.0 |
+| Upscaling | [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by [AMD](https://gpuopen.com/fidelityfx-superresolution/), through [this Shadertoy port](https://www.shadertoy.com/view/stXSWB) | MIT |
+| Libraries | [SDL](https://github.com/libsdl-org/SDL) and [SDL_ttf](https://github.com/libsdl-org/SDL_ttf) by [Sam Lantinga](https://github.com/slouken) and contributors (Zlib); [Lua](https://www.lua.org) by PUC-Rio (MIT) | Zlib, MIT |
+| Bezel drawing | [Pillow](https://python-pillow.org) ([source](https://github.com/python-pillow/Pillow)), used on the PC to generate the images | See the project |
+
+Exact versions, commits and patches are in [FUENTES.md](vulkan/licencias/FUENTES.md). If your work is missing or credited incorrectly, please open an issue and it will be fixed.
+
 ## Licences
 
 The origin and licence of each Vulkan component are in [vulkan/licencias/FUENTES.md](vulkan/licencias/FUENTES.md) (in Spanish). Our own Vulkan code is GPL-2.0-or-later. No licence has been chosen yet for the rest of the app.
@@ -152,3 +177,7 @@ Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesi
 Se instala con `Emuladores Vulkan` → `Instalar o reparar` y necesita unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Quitar y volver al original` lo quita todo y conserva tus partidas.
 
 No incluye juegos ni BIOS. La 1.1.1 está probada en simulación, no en una consola real.
+
+### Créditos
+
+SP Kit se apoya en el trabajo de otras personas. Gracias al equipo de MustardOS y a los autores y colaboradores de malisx2, Mesa, Mupen64Plus-pirry, mupen64plus-pow2, Mupen64Plus, GLideN64, parallel-n64, PPSSPP, ppsspp-xmb-h700, SwanStation, DuckStation, Flycast, RetroArch, SDL, Lua y FSR. La lista completa, con enlaces y licencias, está en [Credits](#credits). Si falta alguien o hay un error, abre un issue y lo corregimos.
