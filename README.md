@@ -25,8 +25,8 @@ No games or BIOS files are included. The app's menus are in Spanish; the steps b
 
 ## Install
 
-1. Download the `.muxapp` from the [latest release](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest).
-2. Copy the `.muxapp` to the `ARCHIVE` folder of your SD card and install it from muOS.
+1. If you use PixelTether, install or update it and its cores first.
+2. Download the `.muxapp` from the [latest release](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest), copy it to the `ARCHIVE` folder of your SD card and install it from muOS.
 3. Open **SP Kit** under Applications:
    - Bezels: `Marcos (bezels)` → `Instalar marcos`
    - Vulkan: `Emuladores Vulkan` → `Instalar emuladores`, then tick the ones you want
@@ -159,8 +159,8 @@ La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con
 
 **Instalar:**
 
-1. Descarga el `.muxapp` de la [última versión](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest).
-2. Copia el `.muxapp` a la carpeta `ARCHIVE` de la tarjeta e instálalo desde muOS.
+1. Si usas PixelTether, instálalo o actualízalo primero, con sus cores.
+2. Descarga el `.muxapp` de la [última versión](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest), cópialo a la carpeta `ARCHIVE` de la tarjeta e instálalo desde muOS.
 3. Abre SP Kit en Aplicaciones y elige `Marcos (bezels)` → `Instalar marcos`, o `Emuladores Vulkan` → `Instalar emuladores` y marca los que quieras.
 
 Después de actualizar PixelTether, pulsa otra vez `Instalar marcos`.
