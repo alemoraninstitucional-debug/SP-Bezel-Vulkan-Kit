@@ -1,7 +1,7 @@
 """Build the muOS .muxapp package for SP Kit (PC-only).
 
 Runs tools/make_overlays.py into build/, writes payload/profiles.tsv via
-spkit.profiles.write_tsv, and assembles dist/SP-Kit-1.1.1.muxapp as a zip
+spkit.profiles.write_tsv, and assembles dist/SP-Kit-1.1.2.muxapp as a zip
 whose top-level folder is "SP Kit/".
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 import stat
 import sys
+import time
 from typing import Optional, Union
 import zipfile
 
@@ -18,17 +19,19 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from spkit import VERSION
 from spkit.profiles import write_tsv
 from tools import make_overlays
 
-PACKAGE_VERSION = "1.1.1"
+PACKAGE_VERSION = VERSION
 APP_FOLDER_NAME = "SP Kit"
 DEFAULT_OUTPUT_NAME = f"SP-Kit-{PACKAGE_VERSION}.muxapp"
 
 _UNIX_SYSTEM = 3
 _MODE_EXEC = (stat.S_IFREG | 0o755) << 16
 _MODE_FILE = (stat.S_IFREG | 0o644) << 16
-_ZIP_DATE_TIME = (2026, 12, 10, 0, 0, 0)
+# The build time: with a fixed date, Python on the console could keep running the old compiled files
+_ZIP_DATE_TIME = time.localtime()[:6]
 
 
 def _to_lf_bytes(raw: bytes) -> bytes:

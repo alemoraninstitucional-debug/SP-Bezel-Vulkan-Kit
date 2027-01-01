@@ -11,6 +11,7 @@ import time
 import traceback
 from typing import List, Optional, Sequence, Tuple, Union
 
+from spkit import VERSION, update
 from spkit.fb import InputReader, RGB, Screen
 from spkit.folders import (
     DEFAULT_ROM_MOUNT_FILE,
@@ -62,6 +63,7 @@ MAIN_ITEMS: Tuple[Tuple[str, str], ...] = (
     ("bezels", "Marcos (bezels)"),
     ("vulkan", "Emuladores Vulkan"),
     ("folders", "Crear carpetas de ROMs"),
+    ("update", "Actualizar SP Kit"),
     ("exit", "Salir"),
 )
 VULKAN_ITEMS: Tuple[Tuple[str, str], ...] = (
@@ -323,6 +325,7 @@ class UIApp:
         self.result_ok: bool = True
         self.result_lines: List[str] = []
         self.running: bool = True
+        self.updated = False
 
     def _safe_status(self) -> str:
         try:
@@ -373,12 +376,12 @@ class UIApp:
 
     def render_menu(self) -> None:
         s = self.screen
-        self._draw_header()
+        self._draw_header("Version " + VERSION if self.menu == "main" else None)
 
         card_x = 36
         card_w = s.width - 72
-        card_h = 56
-        gap = 14
+        # Five entries only fit if they are lower
+        card_h, gap = (56, 14) if len(MENUS[self.menu]) < 5 else (44, 10)
         start_y = 150
         text_w = s.width - 48
 
@@ -427,7 +430,7 @@ class UIApp:
             s.draw_rect(card_x, cy, card_w, card_h, border, thickness=2 if is_sel else 1)
 
             prefix = "> " if is_sel else "  "
-            s.draw_text(card_x + 18, cy + 20, prefix + menu_label(key, label, patch_state), text_col, scale=2)
+            s.draw_text(card_x + 18, cy + (card_h - 16) // 2, prefix + menu_label(key, label, patch_state), text_col, scale=2)
 
         hint = "A: Elegir  B: %s" % ("Salir" if self.menu == "main" else "Volver")
         long_hint = "Arriba/Abajo: Mover  " + hint
@@ -490,7 +493,7 @@ class UIApp:
             )
             cur_y += 4
 
-        self._draw_footer("A / B: Volver al menú")
+        self._draw_footer("A / B: Cerrar SP Kit" if self.updated else "A / B: Volver al menú")
         s.blit()
 
     def render(self) -> None:
@@ -523,6 +526,10 @@ class UIApp:
         label = menu_label(key, label, self._safe_status())
         if key == "exit":
             self.running = False
+            return
+
+        if key == "update":
+            self._execute_update(label)
             return
 
         if key == "folders":
@@ -562,6 +569,23 @@ class UIApp:
                 log_exception(self.log_path, "restore", exc)
                 self._show_result(label, False, [ERROR_FALLBACK_MSG])
             return
+
+    def _execute_update(self, label: str) -> None:
+        try:
+            new = update.update(self.app_dir, lambda text: self.render_busy("No apagues", text))
+        except Exception as exc:
+            log_exception(self.log_path, "update", exc)
+            self._show_result(label, False, [str(exc) if isinstance(exc, update.UpdateError) else ERROR_FALLBACK_MSG])
+            return
+        if not new:
+            self._show_result(label, True, ["Ya tienes la última versión: %s." % VERSION])
+            return
+        # The running code is still the old one: close before touching anything else
+        self.updated = True
+        self._show_result(label, True, [
+            "SP Kit %s instalado. Se cerrará: vuelve a abrirlo." % new,
+            "Después elige Instalar marcos, y en Vulkan Instalar o reparar, si los usas.",
+        ])
 
     def _execute_vulkan(self, key: str, label: str) -> None:
         if key == "vk_fsr":
@@ -607,6 +631,9 @@ class UIApp:
     def handle_action(self, action: str) -> None:
         if self.mode == "result":
             if action in ("a", "b"):
+                if self.updated:
+                    self.running = False
+                    return
                 self.mode = "menu"
                 self.render_menu()
             return

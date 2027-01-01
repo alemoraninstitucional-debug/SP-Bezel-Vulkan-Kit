@@ -37,6 +37,8 @@ To undo: `Quitar marcos` removes the bezels, and `Quitar y volver al original` r
 
 After updating PixelTether, run `Instalar marcos` again.
 
+**Updating.** From 1.1.2 on, `Actualizar SP Kit` in the main menu downloads the newest published release over Wi-Fi, checks its SHA-256 and installs it. Then run `Instalar marcos` and `Instalar o reparar` again if you use them. It only finds public releases, so it reports none while this repository is private.
+
 ## Vulkan drivers, cores and emulators
 
 **What a driver is for here.** Vulkan is a way for an emulator to talk to the graphics chip. It needs a driver written for that chip, and SP Kit installs one for the H700's Mali-G31: [malisx2](https://github.com/bmdhacks/malisx2). You don't have to download or configure anything else.
@@ -104,7 +106,7 @@ On Debian 13:
 
 ## Status
 
-Version 1.1.1 has been tested in simulation, not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
+Version 1.1.2 has been tested in simulation, not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
 
 ## Credits
 
@@ -163,6 +165,8 @@ La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con
 
 Después de actualizar PixelTether, pulsa otra vez `Instalar marcos`.
 
+**Actualizar:** desde la 1.1.2, `Actualizar SP Kit` descarga por WiFi la última versión publicada, la comprueba y la instala. Después repite `Instalar marcos` e `Instalar o reparar`, si los usas. Solo encuentra versiones públicas: mientras este repositorio sea privado, dirá que no hay ninguna.
+
 ### Drivers, cores y emuladores Vulkan
 
 Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesita un driver hecho para ese chip. SP Kit instala el de la Mali-G31 de las H700, **malisx2**, junto con los emuladores que lo usan. No hay que descargar ni configurar nada más.
@@ -176,7 +180,7 @@ Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesi
 
 Se instala con `Emuladores Vulkan` → `Instalar o reparar` y necesita unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Quitar y volver al original` lo quita todo y conserva tus partidas.
 
-No incluye juegos ni BIOS. La 1.1.1 está probada en simulación, no en una consola real.
+No incluye juegos ni BIOS. La 1.1.2 está probada en simulación, no en una consola real.
 
 ### Créditos
 

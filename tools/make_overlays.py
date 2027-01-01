@@ -3686,13 +3686,15 @@ class HandheldSpec:
     mode: str = "lens"    # "lens", "psp", "vb"
 
 
+BLACK: RGB = (0, 0, 0)  # Game Boy, Color and Advance: plain black, as their own screens
+
 HANDHELD_SPECS: Dict[str, HandheldSpec] = {
     "gb": HandheldSpec(
-        lens=(20, 16, 18),           # Almost black with faint warm-dark tone (matching gb_ref.png)
-        edge=(4, 3, 4),              # Deep vignette toward outer edges
+        lens=BLACK,
+        edge=BLACK,
         shell=(201, 197, 188),
-        lens_gloss=0.46,
-        grain_amp=1.7,
+        lens_gloss=0.0,
+        grain_amp=0.0,
         grain_seed=1001,
         led_color=(250, 26, 20),
         led_y_frac=0.482,
@@ -3703,11 +3705,11 @@ HANDHELD_SPECS: Dict[str, HandheldSpec] = {
         emblem="nintendo",
     ),
     "gbc": HandheldSpec(
-        lens=(26, 28, 31),           # Matte-satin dark charcoal bezel (matching gbc_ref.png)
-        edge=(8, 9, 11),
+        lens=BLACK,
+        edge=BLACK,
         shell=(24, 140, 148),
-        lens_gloss=0.58,
-        grain_amp=1.8,
+        lens_gloss=0.0,
+        grain_amp=0.0,
         grain_seed=1002,
         led_color=(244, 28, 22),
         led_y_frac=0.382,
@@ -3718,11 +3720,11 @@ HANDHELD_SPECS: Dict[str, HandheldSpec] = {
         emblem="nintendo",
     ),
     "gba": HandheldSpec(
-        lens=(18, 18, 26),           # Deep obsidian-black glass with whisper of indigo-slate
-        edge=(5, 5, 10),
+        lens=BLACK,
+        edge=BLACK,
         shell=(79, 69, 158),
-        lens_gloss=0.72,
-        grain_amp=1.7,
+        lens_gloss=0.0,
+        grain_amp=0.0,
         grain_seed=1003,
         led_color=(42, 226, 86),
         led_y_frac=0.40,
@@ -4021,20 +4023,68 @@ def _draw_soft_lcd_shadow(
     ImageDraw.Draw(dst_rgb).rectangle([x0, y0, x1, y1], fill=(2, 2, 3))
 
 
+# Our own outlines of the GAME BOY and ADVANCE lettering: (outer shape, holes), y 58-320 and 100-280.
+_GAME_BOY_SHAPES = (
+    (((287, 72), (245, 60), (205, 58), (150, 72), (100, 108), (66, 165), (58, 215), (70, 265), (105, 302), (160, 320),
+      (210, 314), (246, 298), (263, 190), (166, 190), (160, 238), (200, 238), (196, 262), (170, 268), (140, 258),
+      (118, 230), (113, 200), (125, 165), (150, 135), (185, 117), (225, 112), (277, 126)), ()),
+    (((228, 315), (330, 65), (406, 65), (440, 315), (386, 315), (374, 242), (318, 242), (290, 315)),
+     (((340, 190), (370, 190), (358, 152)),)),
+    (((400, 315), (495, 65), (551, 65), (576, 195), (628, 65), (692, 65), (699, 315), (648, 315), (641, 165),
+      (580, 315), (543, 315), (516, 180), (468, 315)), ()),
+    (((707, 315), (740, 65), (880, 65), (871, 125), (787, 125), (782, 160), (858, 160), (850, 218), (773, 218),
+      (767, 257), (852, 257), (845, 315)), ()),
+    (((912, 315), (950, 65), (1045, 65), (1085, 75), (1108, 105), (1108, 140), (1085, 180), (1108, 205), (1110, 240),
+      (1095, 280), (1060, 308), (1030, 315)),
+     (((998, 120), (1035, 120), (1050, 135), (1045, 155), (1030, 163), (992, 163)),
+      ((983, 218), (1035, 218), (1050, 232), (1048, 250), (1030, 262), (976, 262)))),
+    (((1232, 62), (1275, 72), (1307, 105), (1322, 160), (1312, 220), (1285, 275), (1245, 308), (1203, 319), (1160, 310),
+      (1127, 275), (1113, 222), (1120, 160), (1147, 105), (1188, 72)),
+     (((1226, 117), (1250, 127), (1266, 155), (1266, 195), (1250, 235), (1226, 258), (1204, 264), (1182, 254),
+       (1167, 228), (1167, 188), (1180, 148), (1203, 123)),)),
+    (((1292, 65), (1352, 65), (1384, 140), (1426, 65), (1490, 65), (1402, 210), (1388, 315), (1330, 315), (1347, 200)), ()),
+)
+_ADVANCE_SHAPES = (
+    (((1485, 280), (1590, 100), (1640, 100), (1716, 238), (1716, 280), (1673, 280), (1610, 160), (1563, 238), (1610, 238),
+      (1610, 280)), ()),
+    (((1716, 100), (1860, 100), (1905, 118), (1930, 160), (1933, 200), (1915, 245), (1880, 272), (1840, 280), (1716, 280)),
+     (((1765, 145), (1845, 145), (1872, 165), (1880, 190), (1870, 215), (1845, 235), (1765, 235)),)),
+    (((1893, 100), (1950, 100), (2015, 213), (2072, 100), (2128, 100), (2030, 280), (1995, 280)), ()),
+    (((2052, 280), (2158, 100), (2205, 100), (2282, 238), (2282, 280), (2242, 280), (2178, 160), (2130, 238), (2178, 238),
+      (2178, 280)), ()),
+    (((2282, 100), (2325, 100), (2443, 205), (2443, 100), (2490, 100), (2490, 280), (2455, 280), (2332, 175), (2332, 280),
+      (2282, 280)), ()),
+    (((2504, 118), (2522, 100), (2680, 100), (2698, 118), (2698, 172), (2650, 172), (2650, 145), (2555, 145), (2555, 235),
+      (2650, 235), (2650, 207), (2698, 207), (2698, 262), (2680, 280), (2522, 280), (2504, 262)), ()),
+    (((2712, 100), (2900, 100), (2900, 148), (2765, 148), (2765, 165), (2845, 165), (2845, 210), (2765, 210), (2765, 235),
+      (2900, 235), (2900, 280), (2712, 280)), ()),
+)
+
+
+def _game_boy_lettering(height: int, color: RGB, advance: bool = False) -> Image.Image:
+    """GAME BOY, or GAME BOY ADVANCE in one line, `height` pixels tall. It needs no font."""
+    shapes = _GAME_BOY_SHAPES + (_ADVANCE_SHAPES if advance else ())
+    x1 = 2910 if advance else 1500
+    mask = Image.new("L", (x1 - 48, 282), 0)
+    for outer, holes in shapes:
+        letter = Image.new("L", mask.size, 0)
+        d = ImageDraw.Draw(letter)
+        d.polygon([(x - 48, y - 48) for x, y in outer], fill=255)
+        for hole in holes:
+            d.polygon([(x - 48, y - 48) for x, y in hole], fill=0)
+        mask = ImageChops.lighter(mask, letter)
+    # Rounds the corners of the polygons
+    mask = mask.filter(ImageFilter.GaussianBlur(radius=5)).point(lambda v: max(0, min(255, (v - 96) * 4)))
+    mask = mask.crop(mask.getbbox())
+    mask = mask.resize((max(1, round(mask.width * height / mask.height)), height), Image.Resampling.LANCZOS)
+    out = Image.new("RGBA", mask.size, color + (255,))
+    out.putalpha(mask)
+    return out
+
+
 def _build_gbc_wordmark_sprite(font_size: int) -> Image.Image:
     """Build authentic GAME BOY COLOR wordmark matching gbc_ref.png (Gill Sans Bold Italic + playful printed COLOR)."""
-    # Muted dark-silver Gill Sans Bold Italic "GAME BOY" (as in gbc_ref.png).
-    gb_spr = _render_text_sprite(
-        [("GAME BOY", (114, 118, 124))],
-        font_size=font_size,
-        bold=max(1, int(round(font_size * 0.025))),
-        italic_shear=0.07,
-        scale_x=0.95,
-        tracking=font_size * 0.015,
-        font_role="bold_italic",
-        supersample=2,
-        print_blur=0.65,
-    )
+    gb_spr = _game_boy_lettering(int(round(font_size * 1.15)), (236, 236, 238))
     # Authentic satin-printed playful chunky multicolor "COLOR" (matching gbc_ref.png hue & bounce).
     color_segs: List[Tuple[str, RGB]] = [
         ("C", (198, 42, 74)),     # satin berry crimson
@@ -4113,21 +4163,10 @@ def _draw_handheld_right_wordmark(
     if style == "gb":
         # Classic DMG: chunky heavy bold italic printed silver-white "GAME BOY" + small "TM" reading top-to-bottom (gb_ref.png).
         fs = 88 if is_hdmi else 62
-        gb_spr = _render_text_sprite(
-            [("GAME BOY", (222, 222, 225))],
-            font_size=fs,
-            alpha=242,
-            bold=max(2, fs // 22),
-            italic_shear=0.09,
-            scale_x=0.98,
-            tracking=fs * 0.015,
-            font_role="bold_italic",
-            supersample=2,
-            print_blur=0.65,
-        )
+        gb_spr = _game_boy_lettering(fs * 2, (238, 238, 240))
         tm_spr = _render_text_sprite(
             [("TM", (176, 178, 184))],
-            font_size=max(12, int(round(fs * 0.28))),
+            font_size=max(12, int(round(fs * 0.5))),
             alpha=215,
             bold=0,
             font_role="semibold",
@@ -4165,36 +4204,8 @@ def _draw_handheld_right_wordmark(
         )
 
     elif style == "gba":
-        fs = 52
-        gb_spr = _render_text_sprite(
-            [("GAME BOY", (148, 154, 168))],
-            font_size=fs,
-            alpha=225,
-            bold=0,
-            italic_shear=0.05,
-            scale_x=0.92,
-            font_role="bold_italic",
-            supersample=2,
-            print_blur=0.65,
-        )
-        adv_spr = _render_text_sprite(
-            [("ADVANCE", (196, 202, 216))],
-            font_size=int(fs * 0.90),
-            alpha=230,
-            bold=0,
-            italic_shear=0.14,
-            scale_x=1.04,
-            tracking=1.8,
-            font_role="semibold",
-            supersample=2,
-            print_blur=0.65,
-        )
-        gap = 18
-        out_h = max(gb_spr.height, adv_spr.height)
-        combo = Image.new("RGBA", (gb_spr.width + gap + adv_spr.width, out_h), (0, 0, 0, 0))
-        combo.alpha_composite(gb_spr, (0, (out_h - gb_spr.height) // 2))
-        combo.alpha_composite(adv_spr, (gb_spr.width + gap, (out_h - adv_spr.height) // 2))
-        _paste_sprite_fit(lens_surf, combo, rx_c, h2 * 0.50, max_w=max_w, max_h=h2 * 0.62, rotate_deg=-90.0)
+        spr = _game_boy_lettering(120, (238, 238, 240), advance=True)
+        _paste_sprite_fit(lens_surf, spr, rx_c, h2 * 0.50, max_w=max_w, max_h=h2 * 0.62, rotate_deg=-90.0)
 
     elif style == "gg":
         fs = 72 if is_hdmi else 48
@@ -4534,18 +4545,22 @@ def _render_handheld_lens(style: str, canvas: Tuple[int, int], vp: Tuple[int, in
     bot_h = max(0, h - (vy + vh))
 
     # 1. Continuous, velvety dark bezel surface with soft wide gradients, outer vignette & faint broad glass sheen.
-    canvas2 = _build_realistic_bezel_surface(
-        (w2, h2),
-        (vx2, vy2, vw2, vh2),
-        bezel_mid=hspec.lens,
-        bezel_edge=hspec.edge,
-        gloss_strength=hspec.lens_gloss,
-    )
+    if hspec.lens == BLACK:
+        canvas2 = Image.new("RGB", (w2, h2), BLACK)
+    else:
+        canvas2 = _build_realistic_bezel_surface(
+            (w2, h2),
+            (vx2, vy2, vw2, vh2),
+            bezel_mid=hspec.lens,
+            bezel_edge=hspec.edge,
+            gloss_strength=hspec.lens_gloss,
+        )
 
     if left_w == 0 and right_w == 0 and (top_h > 0 or bot_h > 0):
         # Slim letterboxed horizontal surround (WonderSwan 8/9px, Lynx 10/11px on LCD):
         # Smooth dark glass bezel with edge vignette, soft LCD shadow, and delicate LED bloom.
-        if hspec.led_color is not None and vy2 >= 10:
+        # Game Boy Advance has no bezel above or below the picture: plain black, without name or light
+        if style != "gba" and hspec.led_color is not None and vy2 >= 10:
             _draw_photoreal_led(
                 canvas2,
                 w2 * 0.055,

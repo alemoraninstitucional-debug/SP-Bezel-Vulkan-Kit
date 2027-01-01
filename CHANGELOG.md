@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 1.1.2 (2026-12-31)
+
+- Marcos de Game Boy, Game Boy Color y Game Boy Advance en negro, con las letras GAME BOY y ADVANCE dibujadas como
+  en el logo de la consola. Siguen teniendo la luz de encendido.
+- Game Boy Advance por HDMI a 720x576: negro liso arriba y abajo, sin nombre ni luz.
+- En la pantalla 3:2, Game Boy Advance sigue sin marco: el juego la llena entera.
+- Nueva opcion "Actualizar SP Kit": busca la ultima version publicada en GitHub, la comprueba y la instala. Necesita
+  WiFi. Si algo falla, se queda la version que habia.
+- Los demas marcos y la parte Vulkan no cambian. Despues de actualizar, pulsa otra vez "Instalar marcos".
+- Probado en simulacion; en consola real, no.
+
 ## 1.1.1 (2026-12-31)
 
 - Marcos para los cores nuevos de PixelTether 0.10.23 (cores 1.5.0): N64 Vulkan y OpenGL, PS1 Vulkan y OpenGL.
