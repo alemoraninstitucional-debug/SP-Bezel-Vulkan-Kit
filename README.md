@@ -25,7 +25,7 @@ No games or BIOS files are included. The app's menus are in Spanish; the steps b
 
 ## Install
 
-1. If you use PixelTether, install or update it and its cores first.
+1. Download the `.muxapp` from the [latest release](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest).
 2. Copy the `.muxapp` to the `ARCHIVE` folder of your SD card and install it from muOS.
 3. Open **SP Kit** under Applications:
    - Bezels: `Marcos (bezels)` → `Instalar marcos`
@@ -37,7 +37,7 @@ To undo: `Quitar marcos` removes the bezels, and `Emuladores Vulkan` → `Desins
 
 After updating PixelTether, run `Instalar marcos` again.
 
-**Updating.** From 1.1.2 on, `Actualizar SP Kit` in the main menu downloads the newest published release over Wi-Fi, checks its SHA-256 and installs it. Then run `Instalar marcos` again, and `Instalar emuladores` → `Reparar los instalados`, if you use them. It only finds public releases, so it reports none while this repository is private.
+**Updating.** From 1.1.2 on, `Actualizar SP Kit` in the main menu downloads the newest published release over Wi-Fi, checks its SHA-256 and installs it. Then run `Instalar marcos` again, and `Instalar emuladores` → `Reparar los instalados`, if you use them.
 
 ## Vulkan drivers, cores and emulators
 
@@ -159,13 +159,13 @@ La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con
 
 **Instalar:**
 
-1. Si usas PixelTether, instálalo o actualízalo primero, con sus cores.
+1. Descarga el `.muxapp` de la [última versión](https://github.com/alemoraninstitucional-debug/SP-Bezel-Vulkan-Kit/releases/latest).
 2. Copia el `.muxapp` a la carpeta `ARCHIVE` de la tarjeta e instálalo desde muOS.
 3. Abre SP Kit en Aplicaciones y elige `Marcos (bezels)` → `Instalar marcos`, o `Emuladores Vulkan` → `Instalar emuladores` y marca los que quieras.
 
 Después de actualizar PixelTether, pulsa otra vez `Instalar marcos`.
 
-**Actualizar:** desde la 1.1.2, `Actualizar SP Kit` descarga por WiFi la última versión publicada, la comprueba y la instala. Después repite `Instalar marcos`, e `Instalar emuladores` → `Reparar los instalados`, si los usas. Solo encuentra versiones públicas: mientras este repositorio sea privado, dirá que no hay ninguna.
+**Actualizar:** desde la 1.1.2, `Actualizar SP Kit` descarga por WiFi la última versión publicada, la comprueba y la instala. Después repite `Instalar marcos`, e `Instalar emuladores` → `Reparar los instalados`, si los usas.
 
 ### Drivers, cores y emuladores Vulkan
 
