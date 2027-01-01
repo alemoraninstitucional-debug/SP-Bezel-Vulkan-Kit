@@ -2,7 +2,12 @@
 
 Bezels and Vulkan emulators for **muOS 2612** on Anbernic H700 handhelds. It installs as a single `.muxapp` file and shows up on the console as **SP Kit**.
 
-**Made for the RG34XX and RG34XX-SP.** The bezels are drawn for their 3:2 screen (720x480), which the RG SP shares. The Vulkan emulators also install on the other H700 consoles supported by official muOS, without bezels. So far the only real console it has run on is an RG34XX-SP, with version 1.0.0.
+**Which consoles is it for?**
+
+- **Vulkan emulators: every H700 console supported by official muOS.** That means the RG SP, RG28XX, RG34XX, RG34XX-SP, RG35XX 2024, RG35XX Plus, RG35XX-H, RG35XX-SP, RG35XX Pro, RG40XX-H, RG40XX-V and RG CubeXX. They share the same Mali-G31 graphics chip, so they use the same driver.
+- **Bezels: made for the RG34XX and RG34XX-SP.** They are drawn for a 3:2 screen (720x480), so they also fit the RG SP. On the other consoles the app skips them and the emulators still install.
+
+So far the only real console it has run on is an RG34XX-SP, with version 1.0.0. On the others, compatibility has only been checked in simulation.
 
 **[Español más abajo](#español)**
 
@@ -17,13 +22,6 @@ Bezels and Vulkan emulators for **muOS 2612** on Anbernic H700 handhelds. It ins
 - **Undo:** backs up what it changes and restores it from the app itself.
 
 No games or BIOS files are included. The app's menus are in Spanish; the steps below give the exact labels.
-
-## Supported consoles
-
-| Feature | Consoles |
-|---|---|
-| Vulkan emulators | RG SP, RG28XX, RG34XX, RG34XX-SP, RG35XX 2024, RG35XX Plus, RG35XX-H, RG35XX-SP, RG35XX Pro, RG40XX-H, RG40XX-V, RG CubeXX |
-| Bezels | 3:2 screens only: RG SP, RG34XX, RG34XX-SP |
 
 ## Install
 
@@ -120,7 +118,12 @@ Trademarks shown on the bezels belong to their owners. This project is not affil
 
 App para **muOS 2612** en consolas Anbernic H700. En la consola aparece como **SP Kit**.
 
-**Pensada para la RG34XX y la RG34XX-SP.** Los marcos están dibujados para su pantalla 3:2 (720x480), la misma que tiene la RG SP. Los emuladores Vulkan también se instalan en las demás consolas H700 de muOS oficial, sin marcos. La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con la versión 1.0.0.
+**¿Para qué consolas es?**
+
+- **Emuladores Vulkan: todas las consolas H700 de muOS oficial.** Son la RG SP, RG28XX, RG34XX, RG34XX-SP, RG35XX 2024, RG35XX Plus, RG35XX-H, RG35XX-SP, RG35XX Pro, RG40XX-H, RG40XX-V y RG CubeXX. Comparten el chip gráfico Mali-G31, así que usan el mismo driver.
+- **Marcos: pensados para la RG34XX y la RG34XX-SP.** Están dibujados para una pantalla 3:2 (720x480), así que también sirven en la RG SP. En las demás consolas la app no los pone, pero los emuladores sí se instalan.
+
+La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con la versión 1.0.0. En las demás, la compatibilidad solo está comprobada en simulación.
 
 - **Marcos (bezels):** uno por sistema en RetroArch y Pickles, en la pantalla y por HDMI, sin tapar el juego. Solo para pantallas 3:2 (720x480).
 - **Emuladores Vulkan:** N64, PSP, PlayStation y Dreamcast con el driver malisx2, en las 12 consolas H700 de muOS oficial.
