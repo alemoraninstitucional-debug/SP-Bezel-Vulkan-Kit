@@ -2,8 +2,10 @@
 import hashlib
 import http.server
 import json
+import struct
 import sys
 import threading
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -19,10 +21,20 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the installer r
 LIB, LIB32, LIB_PSP = ("lib/libvulkan_malisx2-0.8.1.so", "lib32/libvulkan_malisx2-0.8.1.so", "lib/libvulkan_malisx2-0.7.1.so")
 
 
-def elf(text, bits=64):
-    head = bytearray(b"\x7fELF" + bytes(16))
-    head[4], head[18] = (2, 183) if bits == 64 else (1, 40)
-    return bytes(head) + b"vk_icdGetInstanceProcAddr" + text
+def elf(text, bits=64, note=3):
+    """A file with one note: the build id, unless note says another kind"""
+    wide = bits == 64
+    size, entry = (64, 56) if wide else (52, 32)
+    head = bytearray(b"\x7fELF" + bytes(size - 4))
+    head[4], head[18] = (2, 183) if wide else (1, 40)
+    struct.pack_into("<Q" if wide else "<I", head, 32 if wide else 28, size)
+    struct.pack_into("<HH", head, 54 if wide else 42, entry, 1)
+    own = hashlib.sha1(text).digest()
+    # another note goes first, as in the real ones
+    notes = struct.pack("<III", 4, 5, 1) + b"GNU\0" + b"12345" + bytes(3) + struct.pack("<III", 4, 20, note) + b"GNU\0" + own
+    at, n = size + entry, len(notes)
+    program = struct.pack("<IIQQQQQQ", 4, 4, at, at, at, n, n, 4) if wide else struct.pack("<8I", 4, at, at, at, n, n, 4, 4)
+    return bytes(head) + program + notes + b"vk_icdGetInstanceProcAddr" + text
 
 
 @pytest.fixture
@@ -160,6 +172,8 @@ def test_coming_from_an_app_without_the_list(card):
     ({LIB: elf(b"new", 32)}, {}),
     ({LIB32: elf(b"new")}, {}),
     ({LIB: b"not a library"}, {}),
+    ({LIB: elf(b"new", note=1)}, {}),  # without a build id
+    ({LIB32: elf(b"new", 32, note=1)}, {}),
     ({LIB: elf(b"too new")}, {}),
     ({LIB: elf(b"new"), LIB32: b"bad"}, {}),
 ])
@@ -211,6 +225,23 @@ def test_a_power_cut_can_be_repaired(card, monkeypatch, cut):
         assert card.kit().status() == "parcial"
         card.kit().install(parts=[])
     assert card.tree() == good and card.kit().status() == "si"
+
+
+@pytest.mark.parametrize("bits", [64, 32])
+def test_the_build_id(bits):
+    data = elf(b"new", bits)
+    assert update.build_id(data) == hashlib.sha1(b"new").digest()
+    for n in range(len(data)):  # a file cut anywhere never breaks it
+        update.build_id(data[:n])
+
+
+def test_the_packed_drivers_have_a_build_id_each():
+    pack = ROOT / "build" / "vulkan" / "root.zip"
+    if not pack.is_file():
+        pytest.skip("not built")
+    with zipfile.ZipFile(pack) as z:
+        ids = [update.build_id(z.read(KIT + n)) for n in core.DRIVER_LIBS]
+    assert all(ids) and len(set(ids)) == len(ids)
 
 
 def test_the_published_list_is_right():

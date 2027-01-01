@@ -5,6 +5,8 @@ de la rama `main`. Si su `rev` es mayor que la instalada, baja solo los archivos
 
 1. Prueba el driver en una consola con N64, PSP, PS1, Dreamcast y God of War.
 2. Sube el `.so` a este repositorio: a otra rama, o a un release que **no** sea el "latest" (ese es el de la app).
+   Tiene que llevar identificador de compilación (`readelf -n` muestra "Build ID"; se enlaza con `-Wl,--build-id`). Sin
+   él SP Kit lo rechaza: PixelTether distingue los drivers por ese dato, y dos consolas enlazadas en N64 podrían separarse.
 3. En `drivers.json` sube `rev` en 1, cambia `name` y, en cada archivo que cambie, `version`, `size`, `sha256` y `url`.
 
 `file` no cambia nunca, aunque la versión sea otra: los lanzadores, los cores, PixelTether y los ports buscan el driver

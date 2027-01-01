@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -265,13 +266,37 @@ def read_drivers(path, places):
     return info
 
 
+def build_id(data):
+    """The GNU build id of an ELF file, or b"". PixelTether tells one driver from another by it: linked N64 games
+    need the same one on both consoles, and the file name stays the same when the driver changes."""
+    try:
+        wide = data[4] == 2
+        start, = struct.unpack_from("<Q" if wide else "<I", data, 32 if wide else 28)
+        size, count = struct.unpack_from("<HH", data, 54 if wide else 42)
+        for head in range(start, start + size * count, size or 1):
+            if struct.unpack_from("<I", data, head)[0] != 4:  # PT_NOTE
+                continue
+            at, = struct.unpack_from("<Q" if wide else "<I", data, head + (8 if wide else 4))
+            length, = struct.unpack_from("<Q" if wide else "<I", data, head + (32 if wide else 16))
+            end = min(at + length, len(data))
+            while at + 12 <= end:
+                owner, desc, kind = struct.unpack_from("<III", data, at)
+                value = at + 12 + (owner + 3 & ~3)
+                if kind == 3 and data[at + 12:at + 12 + owner] == b"GNU\0" and value + desc <= end:
+                    return data[value:value + desc]
+                at = value + (desc + 3 & ~3)
+    except (struct.error, IndexError):
+        pass
+    return b""
+
+
 def check_library(path, name):
     """Is it a Vulkan driver this console can load?"""
     with open(path, "rb") as f:
         data = f.read()
     kind = (1, 40) if name.startswith("lib32/") else (2, 183)  # ELF class and machine: ARM of 32 or 64 bits
     good = data[:4] == b"\x7fELF" and len(data) > 20 and (data[4], data[18] | data[19] << 8) == kind
-    if not good or b"vk_icdGetInstanceProcAddr" not in data:
+    if not good or b"vk_icdGetInstanceProcAddr" not in data or not build_id(data):
         raise UpdateError("El driver descargado no sirve en esta consola. Sigue el que tenías.")
     return data
 
