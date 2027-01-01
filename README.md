@@ -2,6 +2,8 @@
 
 Bezels and Vulkan emulators for **muOS 2612** on Anbernic H700 handhelds. It installs as a single `.muxapp` file and shows up on the console as **SP Kit**.
 
+**Made for the RG34XX and RG34XX-SP.** The bezels are drawn for their 3:2 screen (720x480), which the RG SP shares. The Vulkan emulators also install on the other H700 consoles supported by official muOS, without bezels. So far the only real console it has run on is an RG34XX-SP, with version 1.0.0.
+
 **[Español más abajo](#español)**
 
 ![Bezels on the 720x480 screen](docs/img/all_lcd.png)
@@ -117,6 +119,8 @@ Trademarks shown on the bezels belong to their owners. This project is not affil
 ## Español
 
 App para **muOS 2612** en consolas Anbernic H700. En la consola aparece como **SP Kit**.
+
+**Pensada para la RG34XX y la RG34XX-SP.** Los marcos están dibujados para su pantalla 3:2 (720x480), la misma que tiene la RG SP. Los emuladores Vulkan también se instalan en las demás consolas H700 de muOS oficial, sin marcos. La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con la versión 1.0.0.
 
 - **Marcos (bezels):** uno por sistema en RetroArch y Pickles, en la pantalla y por HDMI, sin tapar el juego. Solo para pantallas 3:2 (720x480).
 - **Emuladores Vulkan:** N64, PSP, PlayStation y Dreamcast con el driver malisx2, en las 12 consolas H700 de muOS oficial.
