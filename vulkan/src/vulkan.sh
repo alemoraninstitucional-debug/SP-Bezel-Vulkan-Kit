@@ -4,11 +4,15 @@ VK_DIR="/opt/muos/share/emulator/vulkan"
 
 # VK_ENV ICD EXTRA_LIBS
 VK_ENV() {
-	VK_DRIVER_FILES="$VK_DIR/$1.json"
-	VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+	# Without SP Kit's driver, the loader finds the one this muOS declares in /usr/share/vulkan/icd.d
+	if [ -r "$VK_DIR/$1.json" ]; then
+		VK_DRIVER_FILES="$VK_DIR/$1.json"
+		VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+		export VK_DRIVER_FILES VK_ICD_FILENAMES
+	fi
 	SDL_VULKAN_LIBRARY="/usr/lib/libvulkan.so.1"
 	LD_LIBRARY_PATH="$2$VK_DIR/lib:/usr/lib"
-	export VK_DRIVER_FILES VK_ICD_FILENAMES SDL_VULKAN_LIBRARY LD_LIBRARY_PATH
+	export SDL_VULKAN_LIBRARY LD_LIBRARY_PATH
 	if VK_ON_HDMI; then
 		# The kernel keeps the console panel's row width and timings: see hdmifix.c
 		LD_PRELOAD="$VK_DIR/lib/libhdmifix.so${LD_PRELOAD:+:$LD_PRELOAD}"

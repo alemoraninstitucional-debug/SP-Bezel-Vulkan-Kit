@@ -229,8 +229,9 @@ static bool vk_start(void)
 	unsigned i;
 	bool ok = false;
 
-	/* The driver needs the kit's libgbm; the loader finds it by name once it is loaded */
-	if (!getenv("VK_DRIVER_FILES") && !getenv("VK_ICD_FILENAMES")) {
+	/* The driver needs the kit's libgbm; the loader finds it by name once it is loaded.
+	   Without the kit's driver, the loader takes the one this muOS declares */
+	if (!getenv("VK_DRIVER_FILES") && !getenv("VK_ICD_FILENAMES") && !access(KIT "/malisx2-0.8.1.json", R_OK)) {
 		setenv("VK_DRIVER_FILES", KIT "/malisx2-0.8.1.json", 1);
 		setenv("VK_ICD_FILENAMES", KIT "/malisx2-0.8.1.json", 1);
 		if (!dlopen(KIT "/lib/libgbm.so.1", RTLD_NOW | RTLD_GLOBAL))

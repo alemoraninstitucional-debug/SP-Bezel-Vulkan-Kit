@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 1.1.3 (2027-01-01)
+
+- "Instalar emuladores": lista con casillas para elegir N64, PSP, PS1 y Dreamcast. Antes se instalaban los cuatro.
+- El driver Vulkan se instala solo si no hay ninguno. Si el propio muOS trae uno (`/usr/share/vulkan/icd.d`), se usa
+  ese. Aun asi, la parte Vulkan sigue siendo solo para consolas H700.
+- "Desinstalar": casillas con lo que esta instalado. Deshace lo que hizo cada emulador: sus archivos y ajustes, el
+  emulador por defecto, los juegos y carpetas que lo tenian elegido, lo que N64 copia a la carpeta BIOS, sus registros y
+  los ajustes de marco de su core. Las partidas no se tocan.
+- El driver tambien se puede borrar, si lo instalo SP Kit. Al marcarlo se marcan todos los emuladores, que lo necesitan.
+- Viniendo de una version anterior, los cuatro salen como instalados: "Reparar los instalados" los pone al dia.
+- Un corte de corriente ya no deja archivos temporales a medias.
+- Probado en simulacion, tambien sobre la imagen oficial de muOS 2612 para RG34XX-SP; en consola real, no. Los
+  emuladores con el driver propio de un muOS no se han probado.
+
 ## 1.1.2 (2026-12-31)
 
 - Marcos de Game Boy, Game Boy Color y Game Boy Advance en negro, con las letras GAME BOY y ADVANCE dibujadas como

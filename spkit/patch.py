@@ -1592,6 +1592,36 @@ def install(
     return Result(ok=True, message=msg)
 
 
+def forget_cores(paths: Paths, stems: List[str], ra_names: List[str]) -> None:
+    """Take back the frame settings of cores that were uninstalled."""
+    manifest = _load_old_manifest(paths)
+    section = manifest.get("pickles")
+    if isinstance(section, dict):
+        for stem in stems:
+            ini = paths.pickles_core_dir / (stem + ".ini")
+            dev = _rel(paths, ini)
+            backed = [x for x in section.get("backed_up", []) if isinstance(x, dict) and x.get("path") == dev]
+            if dev not in section.get("created", []) and not backed:
+                continue
+            _restore_section(paths, {"created": [dev] if not backed else [], "backed_up": backed})
+            for key in ("created", "placed"):
+                section[key] = [x for x in section.get(key, []) if x != dev]
+            section["backed_up"] = [x for x in section.get("backed_up", []) if x not in backed]
+            if isinstance(section.get("originals"), dict):
+                section["originals"].pop(dev, None)
+        text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+        paths.manifest.write_bytes(text.encode("utf-8"))
+    for name in ra_names:
+        folder = paths.ra_config / name
+        for cfg in sorted(folder.glob("*.cfg")) if folder.is_dir() else []:
+            if not cfg.is_symlink() and cfg.is_file() and _is_spkit_managed_cfg(cfg):
+                cfg.unlink()
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+
+
 def _is_spkit_managed_cfg(path: Path) -> bool:
     try:
         with path.open("rb") as fh:

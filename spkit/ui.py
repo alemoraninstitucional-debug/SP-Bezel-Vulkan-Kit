@@ -29,13 +29,14 @@ from spkit.patch import (
     STATUS_HOOK_MISSING,
     STATUS_INSTALLED,
     STATUS_NOT_INSTALLED,
+    forget_cores,
     install,
     pixeltether_cores,
     restore,
     screen_problem,
     status,
 )
-from vkit.core import Kit
+from vkit.core import DC, DRIVER, N64, NAMES, PS1, PSP, SYSTEMS, Kit
 
 APP_TITLE = "SP Kit"
 ERROR_FALLBACK_MSG = "Error, ver spkit.log"
@@ -67,13 +68,18 @@ MAIN_ITEMS: Tuple[Tuple[str, str], ...] = (
     ("exit", "Salir"),
 )
 VULKAN_ITEMS: Tuple[Tuple[str, str], ...] = (
-    ("vk_install", "Instalar o reparar"),
+    ("vk_install", "Instalar emuladores"),
+    ("vk_remove", "Desinstalar"),
     ("vk_fsr", "FSR1 en Dreamcast"),
-    ("vk_remove", "Quitar y volver al original"),
     ("back", "Volver"),
 )
 MENUS = {"main": MAIN_ITEMS, "bezels": MENU_ITEMS, "vulkan": VULKAN_ITEMS}
-VULKAN_SYSTEMS = "N64, PSP, PlayStation y Dreamcast"
+# Cores that get a frame of their own: (Pickles, RetroArch folders only they use)
+VULKAN_CORES = {
+    N64: (["mupen64plus_vulkan"], ["Mupen64Plus-pirry"]),
+    PS1: (["swanstation_vulkan"], []),
+}
+GO = "go"  # the button under a list
 
 # Color palette (dark high-contrast slate theme)
 COL_BG: RGB = (18, 22, 30)
@@ -111,7 +117,9 @@ def vulkan_label(state: str) -> Tuple[str, RGB]:
     if state == "si":
         return "Vulkan: instalado", COL_OK
     if state == "parcial":
-        return "Vulkan: incompleto, usa Instalar o reparar", COL_WARN
+        return "Vulkan: incompleto, entra en Instalar emuladores", COL_WARN
+    if state == "driver":
+        return "Vulkan: solo el driver, sin emuladores", COL_TEXT_DIM
     return "Vulkan: no instalado", COL_TEXT_DIM
 
 
@@ -320,7 +328,12 @@ class UIApp:
         self.warned = False
         self.menu: str = "main"
         self.selected: int = 0
-        self.mode: str = "menu"  # "menu" | "result"
+        self.mode: str = "menu"  # "menu" | "list" | "result"
+        self.list_key: str = ""  # vk_install or vk_remove
+        self.rows: List[str] = []  # emulators, then DRIVER, then GO
+        self.fixed: List[str] = []  # already installed: shown, cannot be unchecked
+        self.checked: List[str] = []
+        self.driver: str = ""
         self.result_title: str = ""
         self.result_ok: bool = True
         self.result_lines: List[str] = []
@@ -340,6 +353,13 @@ class UIApp:
         except Exception as exc:
             log_exception(self.log_path, "vulkan status", exc)
             return "no"
+
+    def _safe_parts(self) -> List[str]:
+        try:
+            return self.kit.parts()
+        except Exception as exc:
+            log_exception(self.log_path, "vulkan parts", exc)
+            return []
 
     def _open(self, menu: str) -> None:
         came_from = self.menu
@@ -389,7 +409,9 @@ class UIApp:
         notices: List[Tuple[str, RGB]] = []
         if self.menu == "vulkan":
             st_text, st_color = vulkan_label(self._safe_vulkan())
-            notices.append((VULKAN_SYSTEMS, COL_TEXT_DIM))
+            names = [NAMES[p].split()[0] for p in self._safe_parts()]
+            if names:
+                notices.append((", ".join(names), COL_TEXT_DIM))
             if not self.kit.tested_version():
                 notices.append(("Probado con muOS 2612, tienes %s" % self.kit.version(), COL_WARN))
         elif patch_state == STATUS_NOT_INSTALLED and screen_problem(self.paths):
@@ -436,6 +458,100 @@ class UIApp:
         long_hint = "Arriba/Abajo: Mover  " + hint
         self._draw_footer(long_hint if s.measure_text(long_hint, scale=2)[0] <= s.width - 32 else hint)
         s.blit()
+
+    def _open_list(self, key: str) -> None:
+        """Checkboxes: what to install, or what to remove."""
+        installed = self.kit.parts()
+        self.driver = self.kit.driver()
+        self.list_key = key
+        if key == "vk_install":
+            self.rows = list(SYSTEMS)
+            self.fixed = installed
+        else:
+            # The driver of muOS itself is never ours to remove
+            self.rows = installed + ([DRIVER] if self.driver == "kit" else [])
+            self.fixed = []
+        self.checked = list(self.fixed)
+        self.rows = self.rows + [GO]
+        self.selected = 0
+        self.mode = "list"
+        self.render_list()
+
+    def _toggle(self, row: str) -> None:
+        if row in self.fixed:
+            return
+        if row in self.checked:
+            self.checked.remove(row)
+            if row != DRIVER and DRIVER in self.checked:
+                self.checked.remove(DRIVER)  # an emulator that stays needs it
+        elif row == DRIVER:
+            self.checked = [r for r in self.rows if r != GO]  # none of them works without it
+        else:
+            self.checked.append(row)
+
+    def _list_button(self) -> str:
+        new = [r for r in self.checked if r not in self.fixed]
+        if self.list_key == "vk_remove":
+            return "Desinstalar (%d)" % len(new)
+        if new:
+            return "Instalar (%d)" % len(new)
+        return "Reparar los instalados" if self.fixed else "Instalar (0)"
+
+    def _list_notice(self) -> Tuple[str, RGB]:
+        if self.list_key == "vk_remove":
+            if DRIVER in self.checked:
+                return "Sin el driver no abren God of War ni PixelTether Vulkan.", COL_WARN
+            return "Marca lo que quieres quitar. Tus partidas se quedan.", COL_TEXT_DIM
+        return {
+            "kit": "Driver Vulkan: ya instalado. Marca los emuladores.",
+            "muos": "Driver Vulkan: se usa el de tu muOS. Marca los emuladores.",
+        }.get(self.driver, "Driver Vulkan: no hay, se instala solo. Marca los emuladores."), COL_TEXT_DIM
+
+    def render_list(self) -> None:
+        s = self.screen
+        self._draw_header("Instalar" if self.list_key == "vk_install" else "Desinstalar")
+        text, color = self._list_notice()
+        s.draw_wrapped_text(24, 84, s.width - 48, text, color, scale=2, line_gap=4)
+        x, w, h, gap, top = 36, s.width - 72, 40, 7, 138
+        for idx, row in enumerate(self.rows):
+            y = top + idx * (h + gap)
+            is_sel = idx == self.selected
+            text_col = COL_TEXT if is_sel else COL_TEXT_DIM
+            s.fill_rect(x, y, w, h, COL_SEL_BG if is_sel else COL_CARD)
+            s.draw_rect(x, y, w, h, COL_SEL_BORDER if is_sel else COL_CARD_BORDER, thickness=2 if is_sel else 1)
+            ty = y + (h - 16) // 2
+            if row == GO:
+                s.draw_text_centered(ty, self._list_button(), text_col, scale=2)
+                continue
+            s.draw_rect(x + 14, y + 10, 20, 20, text_col, thickness=2)
+            if row in self.checked:
+                s.fill_rect(x + 19, y + 15, 10, 10, COL_TEXT_DIM if row in self.fixed else COL_OK)
+            s.draw_text(x + 48, ty, "Driver Vulkan" if row == DRIVER else NAMES[row], text_col, scale=2)
+            if row in self.fixed:
+                s.draw_text(x + w - 12 - 9 * 16, ty, "instalado", COL_OK, scale=2)
+        go = self.rows[self.selected] == GO
+        self._draw_footer("A: %s  B: Volver" % ("Empezar" if go else "Marcar"))
+        s.blit()
+
+    def _list_action(self, action: str) -> None:
+        if action in ("up", "down"):
+            self.selected = (self.selected + (1 if action == "down" else -1)) % len(self.rows)
+        elif action == "b":
+            self._close_list()
+            self.render_menu()
+            return
+        elif action == "a":
+            row = self.rows[self.selected]
+            if row != GO:
+                self._toggle(row)
+            elif self.checked:
+                self._run_list()
+                return
+        self.render_list()
+
+    def _close_list(self) -> None:
+        self.mode = "menu"
+        self.selected = [k for k, _label in MENUS["vulkan"]].index(self.list_key)
 
     def render_busy(self, title: str, message: str) -> None:
         s = self.screen
@@ -499,6 +615,8 @@ class UIApp:
     def render(self) -> None:
         if self.mode == "result":
             self.render_result()
+        elif self.mode == "list":
+            self.render_list()
         else:
             self.render_menu()
 
@@ -584,13 +702,13 @@ class UIApp:
         self.updated = True
         self._show_result(label, True, [
             "SP Kit %s instalado. Se cerrará: vuelve a abrirlo." % new,
-            "Después elige Instalar marcos, y en Vulkan Instalar o reparar, si los usas.",
+            "Después elige Instalar marcos, y en Vulkan Instalar emuladores y Reparar, si los usas.",
         ])
 
     def _execute_vulkan(self, key: str, label: str) -> None:
         if key == "vk_fsr":
-            if self._safe_vulkan() == "no":
-                self._show_result(label, False, ["Instala primero los emuladores Vulkan."])
+            if DC not in self._safe_parts():
+                self._show_result(label, False, ["Instala primero Dreamcast Flycast."])
                 return
             try:
                 self.kit.set_dc_fsr(not self.kit.dc_fsr())
@@ -606,23 +724,51 @@ class UIApp:
                 "Para instalar de todos modos, vuelve y elige Instalar otra vez.",
             ])
             return
+        try:
+            self._open_list(key)
+            if self.rows == [GO]:
+                self._close_list()
+                self._show_result(label, False, ["No hay nada que desinstalar."])
+        except Exception as exc:
+            self.mode = "menu"
+            log_exception(self.log_path, key, exc)
+            self._show_result(label, False, [str(exc) or ERROR_FALLBACK_MSG])
+
+    def _run_list(self) -> None:
+        key, label = self.list_key, dict(VULKAN_ITEMS)[self.list_key]
+        parts = [p for p in SYSTEMS if p in self.checked]
+        self._close_list()
         busy = lambda text: self.render_busy("No apagues", text)
+        frames = self._safe_status() != STATUS_NOT_INSTALLED and not screen_problem(self.paths)
         try:
             if key == "vk_install":
-                self.kit.install(busy)
-                lines = [
-                    "N64 y PSP abren ahora con Vulkan.",
-                    "PlayStation y Dreamcast: elige SwanStation Vulkan o Flycast Vulkan en la lista de cores.",
-                ]
+                self.kit.install(busy, parts)
+                lines = []
+                now = [NAMES[p].split()[0] for p in (N64, PSP) if p in parts and p not in self.fixed]
+                if now:
+                    lines.append("%s: ya con Vulkan al abrir un juego." % " y ".join(now))
+                for part, core in ((PS1, "SwanStation Vulkan"), (DC, "Flycast Vulkan")):
+                    if part in parts and part not in self.fixed:
+                        lines.append("%s: elige %s en la lista de cores." % (NAMES[part].split()[0], core))
+                if not lines:
+                    lines.append("Los emuladores instalados están al día.")
                 # The new cores need their frames too
-                if self._safe_status() != STATUS_NOT_INSTALLED and not screen_problem(self.paths):
+                if frames:
                     busy("Poniendo los marcos")
                     res = install(self.paths, self.payload_dir)
                     if not res.ok:
                         lines.append("Marcos: " + res.message)
             else:
-                self.kit.uninstall(busy)
-                lines = ["Vuelven los emuladores de muOS.", "Tus partidas no se tocaron."]
+                self.kit.uninstall(busy, parts, DRIVER in self.checked)
+                if frames:
+                    cores = [VULKAN_CORES[p] for p in parts if p in VULKAN_CORES]
+                    forget_cores(self.paths, sum((c[0] for c in cores), []), sum((c[1] for c in cores), []))
+                lines = []
+                if parts:
+                    lines.append("%s: vuelve el emulador de muOS." % ", ".join(NAMES[p].split()[0] for p in parts))
+                if DRIVER in self.checked:
+                    lines.append("Driver Vulkan borrado.")
+                lines.append("Tus partidas no se tocaron.")
             self._show_result(label, True, lines)
         except Exception as exc:
             log_exception(self.log_path, key, exc)
@@ -636,6 +782,10 @@ class UIApp:
                     return
                 self.mode = "menu"
                 self.render_menu()
+            return
+
+        if self.mode == "list":
+            self._list_action(action)
             return
 
         if action == "up":

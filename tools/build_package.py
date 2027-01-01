@@ -1,7 +1,7 @@
 """Build the muOS .muxapp package for SP Kit (PC-only).
 
 Runs tools/make_overlays.py into build/, writes payload/profiles.tsv via
-spkit.profiles.write_tsv, and assembles dist/SP-Kit-1.1.2.muxapp as a zip
+spkit.profiles.write_tsv, and assembles dist/SP-Kit-1.1.3.muxapp as a zip
 whose top-level folder is "SP Kit/".
 """
 

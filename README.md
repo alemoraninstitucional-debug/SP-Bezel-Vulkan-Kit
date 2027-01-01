@@ -29,19 +29,19 @@ No games or BIOS files are included. The app's menus are in Spanish; the steps b
 2. Copy the `.muxapp` to the `ARCHIVE` folder of your SD card and install it from muOS.
 3. Open **SP Kit** under Applications:
    - Bezels: `Marcos (bezels)` → `Instalar marcos`
-   - Vulkan: `Emuladores Vulkan` → `Instalar o reparar`
+   - Vulkan: `Emuladores Vulkan` → `Instalar emuladores`, then tick the ones you want
 
 PlayStation and Dreamcast need one more step: see [Vulkan drivers, cores and emulators](#vulkan-drivers-cores-and-emulators).
 
-To undo: `Quitar marcos` removes the bezels, and `Quitar y volver al original` removes the Vulkan emulators.
+To undo: `Quitar marcos` removes the bezels, and `Emuladores Vulkan` → `Desinstalar` lets you tick which Vulkan emulators to remove, and the driver too.
 
 After updating PixelTether, run `Instalar marcos` again.
 
-**Updating.** From 1.1.2 on, `Actualizar SP Kit` in the main menu downloads the newest published release over Wi-Fi, checks its SHA-256 and installs it. Then run `Instalar marcos` and `Instalar o reparar` again if you use them. It only finds public releases, so it reports none while this repository is private.
+**Updating.** From 1.1.2 on, `Actualizar SP Kit` in the main menu downloads the newest published release over Wi-Fi, checks its SHA-256 and installs it. Then run `Instalar marcos` again, and `Instalar emuladores` → `Reparar los instalados`, if you use them. It only finds public releases, so it reports none while this repository is private.
 
 ## Vulkan drivers, cores and emulators
 
-**What a driver is for here.** Vulkan is a way for an emulator to talk to the graphics chip. It needs a driver written for that chip, and SP Kit installs one for the H700's Mali-G31: [malisx2](https://github.com/bmdhacks/malisx2). You don't have to download or configure anything else.
+**What a driver is for here.** Vulkan is a way for an emulator to talk to the graphics chip. It needs a driver written for that chip, and SP Kit installs one for the H700's Mali-G31: [malisx2](https://github.com/bmdhacks/malisx2). It is installed only when there is none: if your muOS already declares its own Vulkan driver in `/usr/share/vulkan/icd.d`, the emulators use that one (this case has not been tested with real games). You don't have to download or configure anything else.
 
 **What gets installed.** The driver alone doesn't change any game, so SP Kit also installs emulators and cores that use it:
 
@@ -56,8 +56,8 @@ PSP uses 0.7.1 because that is the version its H700 build was published and test
 
 **How to install it**
 
-1. In SP Kit, open `Emuladores Vulkan` → `Instalar o reparar`. You need about 190 MB free on the system card. The app checks the console, the free space and its own files before it changes anything.
-2. N64 and PSP games now open with Vulkan. If you had picked another emulator for a folder or game, that choice stays until you change it.
+1. In SP Kit, open `Emuladores Vulkan` → `Instalar emuladores`, tick the emulators you want and press `Instalar`. All four need about 190 MB free on the system card. The app checks the console, the free space and its own files before it changes anything.
+2. If you chose them, N64 and PSP games now open with Vulkan. If you had picked another emulator for a folder or game, that choice stays until you change it.
 3. For PlayStation and Dreamcast, open the core list for the folder or game and pick **SwanStation Vulkan** or **Flycast Vulkan**.
 
 **What happens to the stock emulators.** They stay installed, and you can choose them again in the core list. The driver lives in its own folder and isn't set system-wide: only programs that ask for it use it. If the Vulkan version of PSP or Dreamcast crashes while starting, the stock emulator opens instead.
@@ -73,7 +73,7 @@ PSP uses 0.7.1 because that is the version its H700 build was published and test
 
 muOS's RetroArch and Pickles don't draw with Vulkan themselves. For N64 and PlayStation, a small bridge ([`vkbridge`](vulkan/src/vkbridge.c)) runs the core's Vulkan renderer and hands the finished picture to them.
 
-**How to remove it.** `Quitar y volver al original` removes the drivers, cores and emulators, and brings back the previous defaults. Your saves stay.
+**How to remove it.** `Desinstalar` lists what is installed. For each emulator you tick, SP Kit undoes what it did: files and settings, the default emulator, folders and games set to it, what N64 copies to the BIOS folder, and its bezel settings. Saves are kept. The driver is a separate checkbox, shown only if SP Kit installed it; ticking it ticks every emulator, because none of them works without it. Ports such as God of War and PixelTether's Vulkan cores use that driver too.
 
 ## PixelTether
 
@@ -106,7 +106,7 @@ On Debian 13:
 
 ## Status
 
-Version 1.1.2 has been tested in simulation, not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
+Version 1.1.3 has been tested in simulation, including the official muOS 2612 image for the RG34XX-SP, but not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
 
 ## Credits
 
@@ -161,15 +161,15 @@ La única consola real en la que ha funcionado hasta ahora es una RG34XX-SP, con
 
 1. Si usas PixelTether, instálalo o actualízalo primero, con sus cores.
 2. Copia el `.muxapp` a la carpeta `ARCHIVE` de la tarjeta e instálalo desde muOS.
-3. Abre SP Kit en Aplicaciones y elige `Marcos (bezels)` → `Instalar marcos`, o `Emuladores Vulkan` → `Instalar o reparar`.
+3. Abre SP Kit en Aplicaciones y elige `Marcos (bezels)` → `Instalar marcos`, o `Emuladores Vulkan` → `Instalar emuladores` y marca los que quieras.
 
 Después de actualizar PixelTether, pulsa otra vez `Instalar marcos`.
 
-**Actualizar:** desde la 1.1.2, `Actualizar SP Kit` descarga por WiFi la última versión publicada, la comprueba y la instala. Después repite `Instalar marcos` e `Instalar o reparar`, si los usas. Solo encuentra versiones públicas: mientras este repositorio sea privado, dirá que no hay ninguna.
+**Actualizar:** desde la 1.1.2, `Actualizar SP Kit` descarga por WiFi la última versión publicada, la comprueba y la instala. Después repite `Instalar marcos`, e `Instalar emuladores` → `Reparar los instalados`, si los usas. Solo encuentra versiones públicas: mientras este repositorio sea privado, dirá que no hay ninguna.
 
 ### Drivers, cores y emuladores Vulkan
 
-Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesita un driver hecho para ese chip. SP Kit instala el de la Mali-G31 de las H700, **malisx2**, junto con los emuladores que lo usan. No hay que descargar ni configurar nada más.
+Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesita un driver hecho para ese chip. SP Kit instala el de la Mali-G31 de las H700, **malisx2**, junto con los emuladores que elijas. Si tu muOS ya trae uno en `/usr/share/vulkan/icd.d`, usa ese (caso sin probar con juegos reales). No hay que descargar ni configurar nada más.
 
 | Sistema | Qué instala | Dónde se abre | Driver | Después de instalar |
 |---|---|---|---|---|
@@ -178,9 +178,9 @@ Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesi
 | PlayStation | SwanStation Vulkan | Pickles o RetroArch | malisx2 0.8.1 | Elígelo en la lista de cores |
 | Dreamcast | Flycast Vulkan 2.7 | Emulador aparte | malisx2 0.8.1 | Elígelo en la lista de cores |
 
-Se instala con `Emuladores Vulkan` → `Instalar o reparar` y necesita unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Quitar y volver al original` lo quita todo y conserva tus partidas.
+Se instala con `Emuladores Vulkan` → `Instalar emuladores`, marcando los que quieras. Los cuatro necesitan unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Desinstalar` muestra casillas con lo instalado, deshace los cambios de cada emulador que marques y conserva tus partidas. El driver tiene su propia casilla si lo instaló SP Kit; al marcarla se marcan todos los emuladores, porque lo necesitan. God of War y los cores Vulkan de PixelTether también lo usan.
 
-No incluye juegos ni BIOS. La 1.1.2 está probada en simulación, no en una consola real.
+No incluye juegos ni BIOS. La 1.1.3 está probada en simulación, también sobre la imagen oficial de muOS 2612 para la RG34XX-SP, pero no en una consola real.
 
 ### Créditos
 
