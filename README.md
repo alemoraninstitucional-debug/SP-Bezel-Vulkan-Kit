@@ -1,63 +1,147 @@
 # SP Bezel Vulkan Kit
 
-App para **muOS 2612** en consolas Anbernic H700. Se instala como un solo archivo `.muxapp` y en la consola aparece como **SP Kit**.
+Bezels and Vulkan emulators for **muOS 2612** on Anbernic H700 handhelds. It installs as a single `.muxapp` file and shows up on the console as **SP Kit**.
 
-![Marcos en la pantalla de 720x480](docs/img/all_lcd.png)
+**[Español más abajo](#español)**
 
-## Qué hace
+![Bezels on the 720x480 screen](docs/img/all_lcd.png)
 
-- **Marcos (bezels):** un marco por consola en RetroArch y en Pickles, en la pantalla y por HDMI. El juego no se tapa. Requiere una pantalla 3:2 (720x480).
-- **Emuladores Vulkan:** N64, PlayStation, Dreamcast y PSP con el driver malisx2 para la Mali-G31. Para las 12 consolas H700 de muOS oficial.
-- **PixelTether:** pone marco a sus cores y les ofrece el driver Vulkan ([más abajo](#pixeltether)).
-- **Volver atrás:** guarda copia de lo que cambia y lo restaura desde la propia app.
+## What it does
 
-No incluye juegos ni BIOS.
+- **Bezels:** one bezel per system in RetroArch and Pickles, on the built-in screen and over HDMI. They never cover the game. They need a 3:2 screen (720x480).
+- **Vulkan emulators:** N64, PSP, PlayStation and Dreamcast through malisx2, an open-source Vulkan driver, on the Mali-G31. For the 12 H700 consoles supported by official muOS.
+- **PixelTether support:** gives its cores a bezel and provides the Vulkan driver they look for ([details](#pixeltether)).
+- **ROM folders:** creates the folder names muOS recognises.
+- **Undo:** backs up what it changes and restores it from the app itself.
+
+No games or BIOS files are included. The app's menus are in Spanish; the steps below give the exact labels.
+
+## Supported consoles
+
+| Feature | Consoles |
+|---|---|
+| Vulkan emulators | RG SP, RG28XX, RG34XX, RG34XX-SP, RG35XX 2024, RG35XX Plus, RG35XX-H, RG35XX-SP, RG35XX Pro, RG40XX-H, RG40XX-V, RG CubeXX |
+| Bezels | 3:2 screens only: RG SP, RG34XX, RG34XX-SP |
+
+## Install
+
+1. If you use PixelTether, install or update it and its cores first.
+2. Copy the `.muxapp` to the `ARCHIVE` folder of your SD card and install it from muOS.
+3. Open **SP Kit** under Applications:
+   - Bezels: `Marcos (bezels)` → `Instalar marcos`
+   - Vulkan: `Emuladores Vulkan` → `Instalar o reparar`
+
+PlayStation and Dreamcast need one more step: see [Vulkan drivers, cores and emulators](#vulkan-drivers-cores-and-emulators).
+
+To undo: `Quitar marcos` removes the bezels, and `Quitar y volver al original` removes the Vulkan emulators.
+
+After updating PixelTether, run `Instalar marcos` again.
+
+## Vulkan drivers, cores and emulators
+
+**What a driver is for here.** Vulkan is a way for an emulator to talk to the graphics chip. It needs a driver written for that chip, and SP Kit installs one for the H700's Mali-G31: [malisx2](https://github.com/bmdhacks/malisx2). You don't have to download or configure anything else.
+
+**What gets installed.** The driver alone doesn't change any game, so SP Kit also installs emulators and cores that use it:
+
+| System | What you get | Opens in | Driver | After installing |
+|---|---|---|---|---|
+| N64 | Mupen64Plus Vulkan (Mupen64Plus-pirry core) | Pickles or RetroArch | malisx2 0.8.1 | Default, in Pickles |
+| PSP | PPSSPP Vulkan (2.0.2) | Standalone | malisx2 0.7.1 | Default |
+| PlayStation | SwanStation Vulkan (uses muOS's own SwanStation core) | Pickles or RetroArch | malisx2 0.8.1 | Choose it in the core list |
+| Dreamcast | Flycast Vulkan (2.7) | Standalone | malisx2 0.8.1 | Choose it in the core list |
+
+PSP uses 0.7.1 because that is the version its H700 build was published and tested with.
+
+**How to install it**
+
+1. In SP Kit, open `Emuladores Vulkan` → `Instalar o reparar`. You need about 190 MB free on the system card. The app checks the console, the free space and its own files before it changes anything.
+2. N64 and PSP games now open with Vulkan. If you had picked another emulator for a folder or game, that choice stays until you change it.
+3. For PlayStation and Dreamcast, open the core list for the folder or game and pick **SwanStation Vulkan** or **Flycast Vulkan**.
+
+**What happens to the stock emulators.** They stay installed, and you can choose them again in the core list. The driver lives in its own folder and isn't set system-wide: only programs that ask for it use it. If the Vulkan version of PSP or Dreamcast crashes while starting, the stock emulator opens instead.
+
+**Where the files go**
+
+| Path under `/opt/muos/share` | Contents |
+|---|---|
+| `emulator/vulkan/lib` | 64-bit malisx2 0.7.1 and 0.8.1 |
+| `emulator/vulkan/lib32` | 32-bit malisx2 0.8.1, for ports and 32-bit cores (experimental) |
+| `emulator/vulkan/flycast`, `emulator/ppsspp-vulkan` | Flycast and PPSSPP |
+| `core` | The N64 and PlayStation cores |
+
+muOS's RetroArch and Pickles don't draw with Vulkan themselves. For N64 and PlayStation, a small bridge ([`vkbridge`](vulkan/src/vkbridge.c)) runs the core's Vulkan renderer and hands the finished picture to them.
+
+**How to remove it.** `Quitar y volver al original` removes the drivers, cores and emulators, and brings back the previous defaults. Your saves stay.
 
 ## PixelTether
 
-[PixelTether](https://github.com/alemoraninstitucional-debug) es el proyecto hermano: cores de RetroArch con enlace entre consolas. Los dos funcionan por separado y se complementan:
+[PixelTether](https://github.com/alemoraninstitucional-debug) is the sister project: RetroArch cores with console-to-console link play. Each works on its own, and they complement each other:
 
-- **Marcos:** SP Kit detecta los cores de PixelTether instalados y les pone el marco de su consola en RetroArch y en Pickles: Game Boy, Game Boy Color, GBA (sin marco en la pantalla 3:2, que llena entera), NES, SNES, Neo Geo, N64 y PlayStation.
-- **Drivers Vulkan:** sus cores de N64 y PlayStation con Vulkan buscan el driver malisx2 0.8.1 que instala SP Kit, en `/opt/muos/share/emulator/vulkan/lib` (64 bits) y `lib32` (32 bits).
-- **Código compartido:** el puente Vulkan de PixelTether (`ptvk`) sale de [`vkbridge`](vulkan/src/vkbridge.c), de este repositorio.
+- **Bezels:** SP Kit detects the installed PixelTether cores and gives them their system's bezel in RetroArch and Pickles: Game Boy, Game Boy Color, NES, SNES, Neo Geo, N64 and PlayStation. GBA fills the 3:2 screen, so it has no bezel there.
+- **Vulkan drivers:** its N64 and PlayStation Vulkan cores look for the malisx2 0.8.1 driver that SP Kit installs, in `/opt/muos/share/emulator/vulkan/lib` (64-bit) and `lib32` (32-bit).
+- **Shared code:** PixelTether's Vulkan bridge (`ptvk`) comes from [`vkbridge`](vulkan/src/vkbridge.c) in this repository.
 
-Orden recomendado: primero PixelTether y sus cores, después SP Kit.
+Recommended order: PixelTether and its cores first, then SP Kit.
 
-## Instalar
+## Build
 
-1. Si usas PixelTether, instálalo o actualízalo primero.
-2. Copia el `.muxapp` a la carpeta `ARCHIVE` de la tarjeta e instálalo desde el gestor de archivos de muOS.
-3. Abre SP Kit en Aplicaciones y elige "Instalar marcos" o la parte Vulkan.
-
-Después de actualizar PixelTether, pulsa otra vez "Instalar marcos".
-
-## Construir
-
-En Debian 13:
+On Debian 13:
 
     apt install gcc-aarch64-linux-gnu python3-pil python3-pytest
     python3 vulkan/build.py
     python3 -c "from tools.build_package import build_package; print(build_package(run_overlays=False))"
     python3 -m pytest
 
-`vulkan/build.py` descarga los binarios que faltan y comprueba su hash. Los marcos ya dibujados están en `build/overlays`; `tools/make_overlays.py` los dibuja de nuevo.
+`vulkan/build.py` downloads the missing binaries and checks their hashes. The finished bezels are in `build/overlays`; `tools/make_overlays.py` draws them again.
 
-| Carpeta | Contenido |
+| Folder | Contents |
 |---|---|
-| `spkit/` | La app y los marcos |
-| `vkit/` | Instalación de la parte Vulkan |
-| `vulkan/` | Código propio, binarios ajenos y licencias ([detalles](vulkan/LEEME.md)) |
-| `device/` | Scripts que corren en la consola |
-| `tools/`, `tests/` | Construcción y pruebas |
+| `spkit/` | The app and the bezels |
+| `vkit/` | Installer for the Vulkan part |
+| `vulkan/` | Our own code, third-party binaries and licences ([details, in Spanish](vulkan/LEEME.md)) |
+| `device/` | Scripts that run on the console |
+| `tools/`, `tests/` | Build and tests |
 
-## Estado
+## Status
 
-La versión 1.1.1 está probada en simulación, no en una consola real. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Version 1.1.1 has been tested in simulation, not on a real console. Version 1.0.0 was confirmed working on an RG34XX-SP. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Spanish).
 
-## Licencias
+## Licences
 
-El origen y la licencia de cada parte Vulkan están en [vulkan/licencias/FUENTES.md](vulkan/licencias/FUENTES.md). El código Vulkan propio es GPL-2.0-or-later. El resto de la app todavía no tiene licencia elegida.
+The origin and licence of each Vulkan component are in [vulkan/licencias/FUENTES.md](vulkan/licencias/FUENTES.md) (in Spanish). Our own Vulkan code is GPL-2.0-or-later. No licence has been chosen yet for the rest of the app.
 
-**Antes de distribuir el `.muxapp`:** incluye el core Mupen64Plus-pirry, cuyo autor lo declara GPL-2.0 pero no ha publicado el código. Hay que conseguir ese código o quitar el core.
+**Before distributing the `.muxapp`:** it includes the Mupen64Plus-pirry core, which its author licenses under GPL-2.0 but has not published the source for. Get that source or remove the core first.
 
-Las marcas que aparecen en los marcos son de sus dueños. Este proyecto no tiene relación con ellos.
+Trademarks shown on the bezels belong to their owners. This project is not affiliated with them.
+
+## Español
+
+App para **muOS 2612** en consolas Anbernic H700. En la consola aparece como **SP Kit**.
+
+- **Marcos (bezels):** uno por sistema en RetroArch y Pickles, en la pantalla y por HDMI, sin tapar el juego. Solo para pantallas 3:2 (720x480).
+- **Emuladores Vulkan:** N64, PSP, PlayStation y Dreamcast con el driver malisx2, en las 12 consolas H700 de muOS oficial.
+- **PixelTether:** pone marco a sus cores, y sus cores Vulkan de N64 y PlayStation buscan el driver que instala SP Kit.
+- **Volver atrás:** guarda copia de lo que cambia y lo restaura desde la app.
+
+**Instalar:**
+
+1. Si usas PixelTether, instálalo o actualízalo primero, con sus cores.
+2. Copia el `.muxapp` a la carpeta `ARCHIVE` de la tarjeta e instálalo desde muOS.
+3. Abre SP Kit en Aplicaciones y elige `Marcos (bezels)` → `Instalar marcos`, o `Emuladores Vulkan` → `Instalar o reparar`.
+
+Después de actualizar PixelTether, pulsa otra vez `Instalar marcos`.
+
+### Drivers, cores y emuladores Vulkan
+
+Vulkan es la forma en que un emulador se comunica con el chip gráfico, y necesita un driver hecho para ese chip. SP Kit instala el de la Mali-G31 de las H700, **malisx2**, junto con los emuladores que lo usan. No hay que descargar ni configurar nada más.
+
+| Sistema | Qué instala | Dónde se abre | Driver | Después de instalar |
+|---|---|---|---|---|
+| N64 | Mupen64Plus Vulkan | Pickles o RetroArch | malisx2 0.8.1 | Por defecto, en Pickles |
+| PSP | PPSSPP Vulkan 2.0.2 | Emulador aparte | malisx2 0.7.1 | Por defecto |
+| PlayStation | SwanStation Vulkan | Pickles o RetroArch | malisx2 0.8.1 | Elígelo en la lista de cores |
+| Dreamcast | Flycast Vulkan 2.7 | Emulador aparte | malisx2 0.8.1 | Elígelo en la lista de cores |
+
+Se instala con `Emuladores Vulkan` → `Instalar o reparar` y necesita unos 190 MB libres en la tarjeta del sistema. Los emuladores de muOS siguen ahí y puedes volver a elegirlos. El driver queda en su propia carpeta: solo lo usan los programas que lo piden. `Quitar y volver al original` lo quita todo y conserva tus partidas.
+
+No incluye juegos ni BIOS. La 1.1.1 está probada en simulación, no en una consola real.
