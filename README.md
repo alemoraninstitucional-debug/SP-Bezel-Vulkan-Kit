@@ -137,7 +137,7 @@ Exact versions, commits and patches are in [FUENTES.md](vulkan/licencias/FUENTES
 
 The origin and licence of each Vulkan component are in [vulkan/licencias/FUENTES.md](vulkan/licencias/FUENTES.md) (in Spanish). Our own Vulkan code is GPL-2.0-or-later. No licence has been chosen yet for the rest of the app.
 
-**Before distributing the `.muxapp`:** it includes the Mupen64Plus-pirry core, which its author licenses under GPL-2.0 but has not published the source for. Get that source or remove the core first.
+**N64 core:** Mupen64Plus-pirry is the work of [pirrypirrypirry](https://github.com/pirrypirrypirry), not ours. SP Kit includes the binary of its [1.5.1 release](https://github.com/pirrypirrypirry/Mupen64Plus-pirry-release) unmodified. It is GPL-2.0, and we have not found its source code published, so we cannot offer it here.
 
 Trademarks shown on the bezels belong to their owners. This project is not affiliated with them.
 
@@ -184,4 +184,4 @@ No incluye juegos ni BIOS. La 1.1.3 está probada en simulación, también sobre
 
 ### Créditos
 
-SP Kit se apoya en el trabajo de otras personas. Gracias al equipo de MustardOS y a los autores y colaboradores de malisx2, Mesa, Mupen64Plus-pirry, mupen64plus-pow2, Mupen64Plus, GLideN64, parallel-n64, PPSSPP, ppsspp-xmb-h700, SwanStation, DuckStation, Flycast, RetroArch, SDL, Lua y FSR. La lista completa, con enlaces y licencias, está en [Credits](#credits). Si falta alguien o hay un error, abre un issue y lo corregimos.
+SP Kit se apoya en el trabajo de otras personas. Gracias al equipo de MustardOS y a los autores y colaboradores de malisx2, Mesa, [Mupen64Plus-pirry](https://github.com/pirrypirrypirry/Mupen64Plus-pirry-release) (el core de N64, de [pirrypirrypirry](https://github.com/pirrypirrypirry)), mupen64plus-pow2, Mupen64Plus, GLideN64, parallel-n64, PPSSPP, ppsspp-xmb-h700, SwanStation, DuckStation, Flycast, RetroArch, SDL, Lua y FSR. La lista completa, con enlaces y licencias, está en [Credits](#credits). Si falta alguien o hay un error, abre un issue y lo corregimos.
